@@ -292,6 +292,19 @@ const STATEMENTS = [
   `CREATE INDEX IF NOT EXISTS promise_customer_idx ON promise (customer_id, promised_on)`,
 
   // ── 回ごとのメモ(支払いの記録の各回の下に出る)────────
+  // ── 電話の記録 ───────────────────────────
+  // 顧客ページのカレンダーの電話ボタンを押した記録。押した日の電話の印を赤くするために使う。
+  // 同じ日に何度かけてもよい（1回ごとに1行）。中身の文は「この顧客についてのメモ」にも足す
+  `CREATE TABLE IF NOT EXISTS call_log (
+     id          serial PRIMARY KEY,
+     customer_id integer NOT NULL REFERENCES customer(id) ON DELETE CASCADE,
+     call_date   date NOT NULL,
+     called_at   timestamptz NOT NULL DEFAULT now(),
+     result      text NOT NULL DEFAULT '繋がらず',
+     created_by  text NOT NULL
+   )`,
+  `CREATE INDEX IF NOT EXISTS call_log_customer_idx ON call_log (customer_id, call_date)`,
+
   // 入金約束を入れた・動かした・取り消したときに自動で1行足す。
   // 記録(event)と違って、あとから直せるし消せる。
   `CREATE TABLE IF NOT EXISTS schedule_memo (
