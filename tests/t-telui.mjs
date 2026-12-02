@@ -66,6 +66,28 @@ await 今日の枠.locator('.cal-d').click();
 await p.waitForTimeout(500);
 check('開く', (await p.locator('.day-box').count()) === 1);
 
+console.log('■ 押し間違いは、日の欄から1回ずつ取り消せる');
+const 欄 = p.locator('.day-box [data-k="その日の電話"]');
+check('その日の電話が2回並ぶ', (await 欄.locator('.day-tel-r').count()) === 2,
+  await 欄.count() ? await 欄.innerText() : 'なし');
+await 欄.locator('.day-tel-r').last().locator('button:has-text("取り消す")').click();
+await p.waitForTimeout(1500);
+check('受話器の回数が消える（1回に戻る）', (await 電話.innerText()).trim() === '', await 電話.innerText());
+check('赤いまま（まだ1回ある）', (await 色(電話)) === 赤);
+const 取後 = await メモ.inputValue();
+check('メモから最後の1行が消える', 取後.split('\n').filter((x) => 形.test(x)).length === 1, 取後);
+check('書きかけだった一言は残る', 取後.includes('書きかけの一言'), 取後);
+await 今日の枠.locator('.cal-d').click();
+await p.waitForTimeout(500);
+await p.locator('.day-box [data-k="その日の電話"] button:has-text("取り消す")').click();
+await p.waitForTimeout(1500);
+check('0回になると黒い受話器に戻る', (await 色(電話)) === 黒 && !(await 電話.getAttribute('class')).includes('on'),
+  await 色(電話));
+check('メモから電話の行が無くなる', (await メモ.inputValue()).split('\n').filter((x) => 形.test(x)).length === 0,
+  await メモ.inputValue());
+await 電話.click();          // 読み直しの確かめのため、もう一度かけておく
+await p.waitForTimeout(1200);
+
 console.log('■ 読み直しても赤いまま（記録に残っている）');
 await p.reload({ waitUntil: 'networkidle' });
 await p.click('.tab:has-text("顧客一覧")');
@@ -75,8 +97,8 @@ await p.waitForSelector('.cal');
 await p.waitForTimeout(600);
 check('赤い', (await p.locator(`.cal-c[data-iso="${今日}"] button[data-k="電話"]`).getAttribute('class')).includes('on'));
 const 保存後 = await メモ.inputValue();
-check('保存したメモに書きかけと電話2行', 保存後.includes('書きかけの一言')
-  && 保存後.split('\n').filter((x) => 形.test(x)).length === 2, 保存後);
+check('保存したメモに書きかけと電話1行', 保存後.includes('書きかけの一言')
+  && 保存後.split('\n').filter((x) => 形.test(x)).length === 1, 保存後);
 
 console.log('■ スマホでも押せて、はみ出さない');
 const sp = await 入る(b, 390, 844);

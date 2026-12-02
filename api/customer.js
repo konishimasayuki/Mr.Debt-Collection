@@ -200,7 +200,7 @@ export default async (req, res) => {
         sql(`SELECT id, occurred_at, recorded_by, kind, text, memo
                FROM event WHERE customer_id=$1 ORDER BY id DESC LIMIT 200`, [id]),
         // 電話の記録（カレンダーの電話の印を赤くする）。日本時間の日と時刻で返す
-        sql(`SELECT to_char(call_date,'YYYY-MM-DD') AS d,
+        sql(`SELECT id, to_char(call_date,'YYYY-MM-DD') AS d,
                     to_char(called_at AT TIME ZONE 'Asia/Tokyo','HH24:MI') AS t, result
                FROM call_log WHERE customer_id=$1 ORDER BY called_at`, [id]),
       ]);
@@ -319,7 +319,7 @@ export default async (req, res) => {
           入金種類: 種類名(p.alloc_kind),
         })),
         // カレンダーの電話の印。押した日ごと
-        電話: 電話.map((x) => ({ 日付: x.d, 時刻: x.t, 結果: x.result })),
+        電話: 電話.map((x) => ({ id: x.id, 日付: x.d, 時刻: x.t, 結果: x.result })),
         約束: promises.map((p) => ({
           id: p.id, 日付: isoOf(p.promised_on), 時刻: hhmm(p.until_time),
           終日: !p.until_time, 回次: p.schedule_no, 金額: p.amount,
@@ -900,6 +900,45 @@ export default async (req, res) => {
         await sql(`INSERT INTO event (customer_id, recorded_by, kind, text, memo)
                    VALUES ($1,$2,'記録',$3,NULL)`, [id, who, 文]);
         return ok(res, { done: true, 文, メモ: メ[0].memo });
+      }
+
+      // ── 電話の取り消し（押し間違い） ─────────────────────
+      //
+      // 日の欄から、その1回を取り消す。
+      //   ・電話の記録を消す（0回になれば、その日の受話器は黒に戻る）
+      //   ・メモに足した同じ行も消す。手で書き直していて同じ行が無ければ、メモには触らない
+      //   ・取り消したことは記録（event）に残す
+      // 押し間違いにあとで気づくこともあるので、今日の分に限らず取り消せる。
+      if (b.種類 === '電話取り消し') {
+        const 記録id = Number(b.記録id) || 0;
+        if (!記録id) return bad(res, 'どの電話かを指定してください。');
+        const 行 = (await sql(
+          `SELECT id, to_char(call_date,'YYYY/MM/DD') AS d,
+                  to_char(called_at AT TIME ZONE 'Asia/Tokyo','HH24:MI') AS t
+             FROM call_log WHERE id=$1 AND customer_id=$2`, [記録id, id]))[0];
+        if (!行) return bad(res, 'その電話の記録が見つかりません。', 'すでに取り消されているかもしれません');
+        const 文 = `${行.d}/${行.t}に電話、繋がらず`;
+        await sql('DELETE FROM call_log WHERE id=$1', [記録id]);
+
+        // メモから同じ行を1つ消す（後ろから探す。いちばん新しく足された行のはず）。
+        // 読んでから書くあいだに誰かがメモを直していたら、上書きしないよう触らない
+        const 前 = (await sql('SELECT memo FROM customer WHERE id=$1', [id]))[0].memo || '';
+        const 行ら = 前.split('\n');
+        const i = 行ら.lastIndexOf(文);
+        let メモも消した = false;
+        if (i >= 0) {
+          行ら.splice(i, 1);
+          const 後 = 行ら.join('\n');
+          const u = await sql(
+            `UPDATE customer SET memo=$1 WHERE id=$2 AND COALESCE(memo,'')=$3 RETURNING id`,
+            [後 || null, id, 前]);
+          メモも消した = u.length > 0;
+        }
+        await sql(`INSERT INTO event (customer_id, recorded_by, kind, text, memo)
+                   VALUES ($1,$2,'記録',$3,$4)`,
+          [id, who, `電話の記録を取り消した：${文}`,
+           メモも消した ? null : 'メモに同じ行が無かったので、メモはそのまま']);
+        return ok(res, { done: true, 文, メモも消した });
       }
 
       if (b.種類 === '金額の決まり') {
