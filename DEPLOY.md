@@ -40,6 +40,7 @@ Vercel で動かすための構成。
 | `SESSION_SECRET` | クッキーの合鍵のもと。長い当てずっぽうの文字列 | 既定値になる |
 | `KONICHAT_INGEST_URL` | スーパーコニチャットへデバッグ依頼を転送する先。例) `https://xxxx.supabase.co/functions/v1/debug-inbox` | 転送しない(依頼は普通に動く) |
 | `KONICHAT_INGEST_SECRET` | 転送先の Edge Function の `DEBUG_INBOX_SECRET` と同じ値 | 転送先で拒否される |
+| `MIAMI_LINK_KEY` | エンジンから緊急連絡先・勤務先を受け取るときの合言葉（`api/intake-contact.js`）。エンジンの Vercel の `MIAMI_LINK_KEY` と同じ値 | エンジンから届いても受け取らない（エンジン側に「送れていません」と出る） |
 
 Vercel の Project → Settings → Environment Variables に入れる。
 読んでいるのは `api/_auth.js`(利用者名・パスワード・合鍵)と `api/_db.js`(接続先)、
