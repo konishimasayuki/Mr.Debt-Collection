@@ -1,6 +1,17 @@
 // 目印・月ごとの回収・ダッシュボードの少額隠し
 import { 開く, 入る, check, 終わる } from './ui.js';
 
+// 月の見出しは、土台（pin-seed.mjs）と同じく「今日から何か月前」で数える。
+// 「10月分」と決め打ちにすると、月が変わった日から落ちる
+const 月の名 = (n) => {
+  const d = new Date();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() - n);
+  return `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月分`;
+};
+const 払い終えた月 = 月の名(3);   // 開始の月。3人とも払い終えている
+const 端数の月 = 月の名(1);       // 開始から3回目。二郎の端数500円と三郎の20,000円が残る
+
 const b = await 開く();
 const p = await 入る(b);
 const errs = [];
@@ -46,13 +57,13 @@ check('今月に印が付く', (await 月.locator('.mo-c.now').count()) === 1);
 const 先頭 = await 月.locator('.mo-c').first().innerText();
 check('入金済みが出る', 先頭.includes('入金済み'), 先頭);
 check('残りが出る', 先頭.includes('残り'), 先頭);
-// 土台で作った形：8月は払い終え、10月は 79,500 入って 20,500 残り
+// 土台で作った形：開始の月は払い終え、3回目の月は 79,500 入って 20,500 残り
 const 全 = await 月.innerText();
 check('入金済みの額が出る', 全.includes('79,500円'), 全);
 check('残りの額が出る', 全.includes('20,500円'), 全);
 check('全部回収できた月は出さないと書いてある',
   全.includes('全部回収できた月は出しません'), 全);
-check('払い終えた8月は出ていない', !全.includes('8月分'), 全);
+check('払い終えた月（開始の月）は出ていない', !全.includes(払い終えた月), 全);
 check('残りが0円の枠は無い', await p.evaluate(() =>
   [...document.querySelectorAll('.mo-left i')].every((e) => e.innerText !== '0円')),
   await p.evaluate(() => [...document.querySelectorAll('.mo-left i')].map((e) => e.innerText)));
@@ -230,8 +241,8 @@ check('はじめは入っていない', !(await 切.locator('input').isChecked()
 check('1,000円未満と書いてある', (await 切.innerText()).includes('1,000円'), await 切.innerText());
 const 前の行数 = await p.locator('.dash-r').count();
 check('端数の行も出ている', 前の行数 === 6, 前の行数);
-const 前の未回収 = await p.locator('.dash-m', { hasText: '10月分' }).locator('.dash-h').innerText();
-check('10月分の未回収は20,500円', 前の未回収.includes('20,500円'), 前の未回収);
+const 前の未回収 = await p.locator('.dash-m', { hasText: 端数の月 }).locator('.dash-h').innerText();
+check(`${端数の月}の未回収は20,500円`, 前の未回収.includes('20,500円'), 前の未回収);
 
 console.log('■ 隠すと、端数だけの行が消える');
 await 切.locator('input').check();
@@ -243,9 +254,9 @@ check('何件隠したかを出す', (await 切.innerText()).includes('1件を�
 check('金額は変わらないと書いてある',
   (await 切.innerText()).includes('上の金額は隠しても変わりません'), await 切.innerText());
 check('未回収の額は変わらない',
-  (await p.locator('.dash-m', { hasText: '10月分' }).locator('.dash-h').innerText())
+  (await p.locator('.dash-m', { hasText: 端数の月 }).locator('.dash-h').innerText())
     .includes('20,500円'),
-  await p.locator('.dash-m', { hasText: '10月分' }).locator('.dash-h').innerText());
+  await p.locator('.dash-m', { hasText: 端数の月 }).locator('.dash-h').innerText());
 await p.screenshot({ path: '/tmp/pin-2.png' });
 
 console.log('■ 覚えない（開き直すと「出す」に戻る）');

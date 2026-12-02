@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, yen, jpDate, md, ymd, 本日 } from '../api';
 import { Modal, Text, Money, Select, Err, Note, Empty, Loading,
          ContactFields } from '../components/ui';
@@ -41,10 +41,26 @@ export default function CustomerPage({ id, onChanged }) {
   // 見た目だけの話で、台帳の中身は何も変わらない
   const [明細を開く, set明細を開く] = useState({}); // 別の月へ移す賞与の回 // 割り当てを変える入金
 
+  // 電話ボタンを押して、記録を残しているあいだ（二度押しで2行足さないように）
+  const [電話中, set電話中] = useState(null);
+
   const load = useCallback(() => {
     setErr('');
     api.customer(id).then(setD).catch((e) => setErr(e.message));
   }, [id]);
+
+  // カレンダーの電話ボタン。押すと「yyyy/mm/dd/hh:mmに電話、繋がらず」を
+  // この顧客についてのメモに足し、その日の電話の印を赤くする
+  const 電話する = async (iso) => {
+    if (電話中) return;
+    set電話中(iso); setErr('');
+    try {
+      await api.postCustomer({ id, 種類: '電話', 日付: iso });
+      load();
+      onChanged && onChanged();
+    } catch (e) { setErr(e.message); }
+    finally { set電話中(null); }
+  };
   useEffect(() => { setMonth(null); setDay(null); load(); }, [load]);
 
   // 表示する月。追いかけている回の月を出し、今月より前には戻さない
@@ -134,6 +150,9 @@ export default function CustomerPage({ id, onChanged }) {
   }));
   d.約束.forEach((p) => put(p.日付, { t: 'prom', ...p }));
   d.入金.forEach((p) => put(p.日付, { t: 'paid', 金額: p.金額, 区分: p.区分 }));
+  // 電話した日（日 → その日にかけた時刻の並び）
+  const 電話の日 = {};
+  (d.電話 || []).forEach((x) => (電話の日[x.日付] = 電話の日[x.日付] || []).push(x.時刻));
 
   const today = 本日();
   const first = new Date(ym.y, ym.m - 1, 1).getDay();
@@ -323,9 +342,40 @@ export default function CustomerPage({ id, onChanged }) {
                     const ev = marks[iso] || [];
                     const cls = ['cal-c', di === 0 ? 'sun' : '', di === 6 ? 'sat' : '',
                       iso === today ? 'today' : '', day === iso ? 'on' : ''].filter(Boolean).join(' ');
+                    const 開く = () => { setDay(iso); setEditing(null); };
+                    const かけた = 電話の日[iso] || [];
                     return (
-                      <button className={cls} key={di} onClick={() => { setDay(iso); setEditing(null); }}>
-                        <span className="cal-d">{dd}</span>
+                      // 日の枠そのものも押せる（その日の約束を入れる）。
+                      // 中に電話ボタンを置くので、枠はボタンではなく「押せる箱」にする
+                      //（ボタンの中にボタンは入れられない）
+                      <div className={cls} key={di} role="button" tabIndex={0} data-iso={iso}
+                           onClick={開く}
+                           onKeyDown={(e) => {
+                             if (e.target !== e.currentTarget) return;
+                             if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); 開く(); }
+                           }}>
+                        <span className="cal-top-row">
+                          <span className="cal-d">{dd}</span>
+                          {/* 電話。今日だけ押せる（押したときの時刻を残すため）。
+                              かけた日は印が赤くなり、2回以上なら回数も出す */}
+                          {iso === today ? (
+                            <button type="button" data-k="電話"
+                                    className={'cal-tel' + (かけた.length ? ' on' : '')}
+                                    disabled={!!電話中}
+                                    title={かけた.length
+                                      ? `今日 ${かけた.join('・')} に電話（繋がらず）。押すともう1回残します`
+                                      : '押すと「電話、繋がらず」をメモに残します'}
+                                    aria-label="電話、繋がらず を残す"
+                                    onClick={(e) => { e.stopPropagation(); 電話する(iso); }}>
+                              <電話の絵 />{かけた.length > 1 && <i>{かけた.length}</i>}
+                            </button>
+                          ) : かけた.length > 0 && (
+                            <span className="cal-tel on" data-k="電話の印"
+                                  title={`${かけた.join('・')} に電話（繋がらず）`}>
+                              <電話の絵 />{かけた.length > 1 && <i>{かけた.length}</i>}
+                            </span>
+                          )}
+                        </span>
                         {ev.map((e, i) => e.t === 'due' ? (
                           <span key={i} className={
                             'chip ' + (e.種類 === 'ボーナス' ? 'c-bonus' : 'c-due')
@@ -342,7 +392,7 @@ export default function CustomerPage({ id, onChanged }) {
                             <b>入金</b><i>{yen(e.金額)}</i>
                           </span>
                         ))}
-                      </button>
+                      </div>
                     );
                   })}
                 </div>
@@ -354,7 +404,11 @@ export default function CustomerPage({ id, onChanged }) {
               {c.ボーナス回数 > 0 && <span><i className="c-bonus" />ボーナス払い</span>}
               <span><i className="c-prom" />入金約束日</span>
               <span><i className="c-paid" />入金</span>
-              <span style={{ color: 'var(--ink-3)' }}>日を押すと、その日に入金約束を入れられます。</span>
+              <span className="lg-tel"><span className="cal-tel on"><電話の絵 /></span>電話した日</span>
+              <span style={{ color: 'var(--ink-3)' }}>
+                日を押すと、その日に入金約束を入れられます。
+                今日の枠の電話の印を押すと「電話、繋がらず」をメモに残します。
+              </span>
             </div>
 
             {day && (
@@ -367,7 +421,7 @@ export default function CustomerPage({ id, onChanged }) {
             )}
           </div>
 
-          <CustomerMemo c={c} onDone={() => { load(); onChanged && onChanged(); }} />
+          <CustomerMemo key={c.id} c={c} onDone={() => { load(); onChanged && onChanged(); }} />
         </div>
 
         {/* ── 右3割：支払いの記録 ── */}
@@ -1517,7 +1571,7 @@ function DayBox({ iso, 顧客, 予定, 印, editing, setEditing, onClose, onDone
   };
 
   return (
-    <div className="sec" style={{ borderColor: 'var(--indigo)', marginTop: 12 }}>
+    <div className="sec day-box" style={{ borderColor: 'var(--indigo)', marginTop: 12 }}>
       <h3 style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
         {jpDate(iso)}
         <span style={{ marginLeft: 'auto' }}>
@@ -1603,12 +1657,26 @@ function CustomerMemo({ c, onDone }) {
   const [err, setErr] = useState('');
   const [saved, setSaved] = useState(false);
 
+  // 前に届いていたメモ。書きかけかどうかを見分けるのに使う
+  const 前のメモ = useRef(c.メモ || '');
+
   // 保存すると親が読み直すので、この部品にも新しい c が届く。
   // そこで無条件に「保存しました」を消すと、出た瞬間に消えてしまう。
   // いま保存した中身と同じものが返ってきたときは、消さない。
+  //
+  // カレンダーの電話ボタンは、メモの後ろに1行足す。
+  // 書きかけのメモがあるときに届いた中身で丸ごと置き換えると、書きかけが消える。
+  // 後ろに足されただけなら、書きかけの後ろにも同じ行を足して残す。
   useEffect(() => {
-    setMemo((cur) => (cur === (c.メモ || '') ? cur : (c.メモ || '')));
-    setSaved((s) => (s && memo === (c.メモ || '')));
+    const 前 = 前のメモ.current;
+    const 新 = c.メモ || '';
+    前のメモ.current = 新;
+    setMemo((cur) => {
+      if (cur === 前) return 新;                       // 書きかけなし：そのまま入れ替える
+      if (新.startsWith(前)) return cur + 新.slice(前.length);  // 後ろに足された：書きかけに足す
+      return cur;                                       // それ以外：書きかけを残す
+    });
+    setSaved((s) => (s && memo === 新));
   }, [c.id, c.メモ]);   // eslint-disable-line react-hooks/exhaustive-deps
 
   const save = async () => {
@@ -1637,5 +1705,16 @@ function CustomerMemo({ c, onDone }) {
         <span style={{ fontSize: 12.5, color: 'var(--ink-3)' }}>この欄は書き直せます。</span>
       </div>
     </div>
+  );
+}
+
+// 電話の印。文字の ☎ は端末によって色付きの絵文字になり、赤くできないので絵で描く
+function 電話の絵() {
+  return (
+    <svg viewBox="0 0 24 24" width="13" height="13" aria-hidden="true" focusable="false">
+      <path fill="currentColor" d="M6.6 10.8a15.2 15.2 0 0 0 6.6 6.6l2.2-2.2c.3-.3.7-.4 1-.2
+        1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0
+        1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z" />
+    </svg>
   );
 }

@@ -155,7 +155,7 @@ export default async (req, res) => {
       // データベースは遠くにあり、1回ごとに往復の待ち時間がかかるため、
       // 順に待つと、その待ち時間が7つぶん足し算になって画面が出るまで待たされる。
       // 充当も、この顧客のぶんだけに絞る（全件を集計しない）。
-      const [[c], rows, paidRows, 充当明細, payments, promises, memos, events]
+      const [[c], rows, paidRows, 充当明細, payments, promises, memos, events, 電話]
         = await Promise.all([
         sql(`SELECT c.*, a.name AS assignor_name, b.name AS assignee_name
                FROM customer c
@@ -199,6 +199,10 @@ export default async (req, res) => {
               ORDER BY m.schedule_no, m.id DESC`, [id]),
         sql(`SELECT id, occurred_at, recorded_by, kind, text, memo
                FROM event WHERE customer_id=$1 ORDER BY id DESC LIMIT 200`, [id]),
+        // 電話の記録（カレンダーの電話の印を赤くする）。日本時間の日と時刻で返す
+        sql(`SELECT to_char(call_date,'YYYY-MM-DD') AS d,
+                    to_char(called_at AT TIME ZONE 'Asia/Tokyo','HH24:MI') AS t, result
+               FROM call_log WHERE customer_id=$1 ORDER BY called_at`, [id]),
       ]);
       if (!c) { res.statusCode = 404; return res.end(JSON.stringify({ error: '顧客が見つかりません。' })); }
 
@@ -314,6 +318,8 @@ export default async (req, res) => {
           // 月額かボーナスか。未入金タブの「割り当て直し」で選び直せる
           入金種類: 種類名(p.alloc_kind),
         })),
+        // カレンダーの電話の印。押した日ごと
+        電話: 電話.map((x) => ({ 日付: x.d, 時刻: x.t, 結果: x.result })),
         約束: promises.map((p) => ({
           id: p.id, 日付: isoOf(p.promised_on), 時刻: hhmm(p.until_time),
           終日: !p.until_time, 回次: p.schedule_no, 金額: p.amount,
@@ -869,6 +875,33 @@ export default async (req, res) => {
       // 「偶数回はA・奇数回はB・最終回はC」のような決まりを、あとから決め直す。
       // **まだ入金の無い月額の回だけ**を、新しい決まりで書き換える。
       // 払い終えた回・一部入っている回は1円も動かさない。
+      // ── 電話（繋がらず） ───────────────────────────
+      //
+      // カレンダーの電話ボタン。押すと
+      //   ・この顧客についてのメモに「yyyy/mm/dd/hh:mmに電話、繋がらず」を1行足す
+      //   ・電話の記録を残す（その日の電話の印が赤くなる）
+      // 時刻は押したときの日本時間。メモは**後ろに足す**だけで、書いてある文には触らない。
+      // 足すのはデータベースの中で1回の文で行う（同時に書き直されても行を落とさない）。
+      if (b.種類 === '電話') {
+        const 日 = String(b.日付 || '').trim();
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(日)) return bad(res, 'どの日の電話かを指定してください。');
+        // 残すのは押したときの時刻なので、受け付けるのは今日の分だけ。
+        // 別の日を受けると、その日の日付に今の時刻が付いた、ありえない行になる
+        if (日 !== today()) return bad(res, '電話は今日の分だけ残せます。');
+        const 時 = (await sql(
+          `SELECT to_char(now() AT TIME ZONE 'Asia/Tokyo','HH24:MI') AS t`))[0].t;
+        const 文 = `${日.replace(/-/g, '/')}/${時}に電話、繋がらず`;
+        await sql(`INSERT INTO call_log (customer_id, call_date, result, created_by)
+                   VALUES ($1,$2,'繋がらず',$3)`, [id, 日, who]);
+        const メ = await sql(
+          `UPDATE customer SET memo = CASE WHEN COALESCE(memo,'') = '' THEN $1
+                                          ELSE memo || E'\n' || $1 END
+            WHERE id=$2 RETURNING memo`, [文, id]);
+        await sql(`INSERT INTO event (customer_id, recorded_by, kind, text, memo)
+                   VALUES ($1,$2,'記録',$3,NULL)`, [id, who, 文]);
+        return ok(res, { done: true, 文, メモ: メ[0].memo });
+      }
+
       if (b.種類 === '金額の決まり') {
         const 読 = 決まりを読む(b, '基本');
         if (読.エラー) return bad(res, 読.エラー);

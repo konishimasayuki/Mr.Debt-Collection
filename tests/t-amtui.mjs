@@ -59,7 +59,8 @@ await p.waitForTimeout(1400);
 console.log('■ 支払いの記録と数字が合う');
 const 後 = await 記.innerText();
 check('1・2回目は30,000円のまま', /1回\s*09\/27\s*30,000/.test(後), 後.slice(0, 200));
-check('3回目から20,000円', /3回\s*11\/27\s*20,000/.test(後), 後.slice(0, 300));
+// 期日を過ぎると、日付のあとに「未入金」の札が付く。札の有る無しでは落とさない
+check('3回目から20,000円', /3回\s*11\/27(未入金)?\s*20,000/.test(後), 後.slice(0, 300));
 check('10回目も20,000円', /10回\s*06\/27\s*20,000/.test(後), 後.slice(-200));
 const 数 = await p.locator('.strip').innerText();
 check('月々の金額が20,000円になる', 数.includes('20,000円'), 数);
