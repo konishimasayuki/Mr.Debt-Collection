@@ -45,11 +45,11 @@ export const 同じ値 = (a, b) => {
   return n(a) === n(b);
 };
 
-// 同じお名前の顧客（消していない方。試しの顧客は除く）
-export async function 同じお名前の顧客(sql, name) {
+// 同じお名前の顧客（消していない方）。本物の申込書は試しの顧客を除き、テストの申込書（エンジンの「🧪 テスト」）は試しの顧客だけ
+export async function 同じお名前の顧客(sql, name, テスト = false) {
   const k = 名前の鍵(name);
   if (!k) return [];
-  const rows = await sql(`SELECT id, name FROM customer WHERE archived=false AND is_test=false`);
+  const rows = await sql(`SELECT id, name FROM customer WHERE archived=false AND is_test=$1`, [!!テスト]);
   return rows.filter((r) => 名前の鍵(r.name) === k);
 }
 
@@ -82,7 +82,7 @@ export async function 預かりを入れる(sql, customerId, name, who) {
   const k = 名前の鍵(name);
   if (!k) return null;
   const 待ち = await sql(
-    `SELECT * FROM contact_inbox WHERE name_key=$1 AND applied_at IS NULL AND superseded=false
+    `SELECT * FROM contact_inbox WHERE name_key=$1 AND applied_at IS NULL AND superseded=false AND is_test=false
       ORDER BY received_at DESC, id DESC`, [k]);
   if (!待ち.length) return null;
   const 届 = 待ち[0];

@@ -106,5 +106,24 @@ const 見る = async (id) => (await call('customer', { q: { id } })).body.顧客
   const n = (await client.query(`SELECT count(*)::int n FROM customer WHERE name='同名 三郎' AND emergency_name IS NOT NULL`)).rows[0].n;
   check('どちらにも入っていない', n === 0, n);
 
+  console.log('■ テストの申込書（エンジンの「🧪 テスト」）は動作を試すための顧客にだけ');
+  r = await 送る({ token: 'tt0', name: 'テスト 太郎', test: true, values: 値('T') });
+  check('試しの顧客がいなければ預かる（作り方を知らせる）', r.body.status === 'pending' && /動作を試すための顧客/.test(r.body.note), r.body);
+  await call('testcustomer', { method: 'POST', body: {} });
+  const 試 = (await client.query(`SELECT id FROM customer WHERE is_test`)).rows[0].id;
+  r = await 送る({ token: 'tt1', name: 'テスト 太郎', test: true, values: 値('T') });
+  check('試しの顧客に結びつく', r.body.status === 'applied' && r.body.customerId === 試, r.body);
+  c = await 見る(試);
+  check('試しの顧客に入る', c.緊急連絡先名前 === '連絡 次郎T', c.緊急連絡先名前);
+  const 申T = (await call('intake-contact', { q: { customer: 試 } })).body.申込書;
+  check('試しの顧客の顧客ページで見られる', 申T && 申T.id, 申T);
+  r = await 送る({ token: 'tt2', name: 'テスト 太郎', values: 値('本物') });
+  check('本物の申込書は、同じお名前でも試しの顧客には結びつかない', r.body.status === 'pending', r.body);
+  const 本 = (await 登録('テスト 太郎', { 月々の金額: 12345 })).body;
+  c = await 見る(本.id);
+  check('本物の顧客を登録すると本物の申込書が入る（テストの申込書は入らない）', c.緊急連絡先名前 === '連絡 次郎本物', c.緊急連絡先名前);
+  const ダッシュ = (await client.query(`SELECT count(*)::int n FROM customer WHERE is_test AND emergency_name IS NOT NULL`)).rows[0].n;
+  check('試しの顧客は is_test のまま（数字に入らない）', ダッシュ === 1, ダッシュ);
+
   await done();
 })();
