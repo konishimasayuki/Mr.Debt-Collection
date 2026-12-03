@@ -23,7 +23,8 @@ const TABS = [
   { key: 'finished', label: '完済/引き上げ' },
   { key: 'calc', label: '計算' },
   { key: 'settings', label: '設定' },
-  { key: 'debug', label: 'デバッグ依頼' },
+  // デバッグ依頼は、いまは出さない（隠す）。画面とAPIは残してあり、隠す を外せば戻る
+  { key: 'debug', label: 'デバッグ依頼', 隠す: true },
 ];
 
 // 前にこの端末でログインできていたか。
@@ -124,7 +125,7 @@ export default function App() {
           </div>
         </div>
         <nav className="tabs">
-          {TABS.map((t) => (
+          {TABS.filter((t) => !t.隠す).map((t) => (
             <button
               key={t.key}
               className={'tab' + (tab === t.key && !customerId ? ' on' : '')}
