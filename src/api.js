@@ -112,6 +112,9 @@ export const api = {
   kanaList: () => call('/api/customers?よみ=1', { 取り直す: true }),
   customer: (id) => call('/api/customer' + q({ id })),
   patchCustomer: (body) => call('/api/customer', { method: 'PATCH', body }),
+  // エンジンのフォームで届いた分割購入申込書（顧客ページの枠）。違う所を選んで反映する
+  application: (id) => call('/api/intake-contact' + q({ customer: id }), { 取り直す: true }),
+  applyApplication: (body) => call('/api/intake-contact', { method: 'PATCH', body }),
   postCustomer: (body) => call('/api/customer', { method: 'POST', body }),
 
   // 入金

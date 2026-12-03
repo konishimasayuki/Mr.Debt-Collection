@@ -13,7 +13,7 @@ _db.setDb(async (t, p) => (await client.query(t, p || [])).rows);
 
 const H = {};
 for (const n of ['session', 'customers', 'customer', 'payments', 'import', 'companies',
-  'setup', 'testcustomer', 'debug', 'debugimage', 'dashboard', 'bank', 'excludes']) {
+  'setup', 'testcustomer', 'debug', 'debugimage', 'dashboard', 'bank', 'excludes', 'intake-contact']) {
   H[n] = (await import(`${ROOT}/api/${n}.js`)).default;
 }
 const MIME = { '.html': 'text/html; charset=UTF-8', '.js': 'text/javascript', '.css': 'text/css',
@@ -22,7 +22,7 @@ const MIME = { '.html': 'text/html; charset=UTF-8', '.js': 'text/javascript', '.
 
 http.createServer(async (req, res) => {
   const u = new URL(req.url, 'http://x');
-  const m = u.pathname.match(/^\/api\/(\w+)$/);
+  const m = u.pathname.match(/^\/api\/([\w-]+)$/);
   if (m && H[m[1]]) return H[m[1]](req, res);
   let f = path.join(ROOT, 'dist', u.pathname === '/' ? 'index.html' : u.pathname);
   if (!fs.existsSync(f) || fs.statSync(f).isDirectory()) f = path.join(ROOT, 'dist/index.html');
