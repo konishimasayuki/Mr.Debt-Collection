@@ -1123,3 +1123,8 @@ table.inv-k td.inv-blank{height:30px}
 .kimari-p span.gap{border:0;background:none;color:var(--ink-3)}
 .kimari-p em{font-style:normal;margin-left:auto;color:var(--ink-2)}
 .strip .s i.kimari-s{color:var(--indigo);font-size:11px}
+
+/* 日の欄：その日にかけた電話の一覧（押し間違いをここから取り消す） */
+.day-tel{border:1px solid #F0C2C7;background:#FDF3F4;padding:8px 10px;margin-bottom:12px}
+.day-tel-h{display:block;font-size:13px;color:#D0021B;margin-bottom:4px}
+.day-tel-r{display:flex;align-items:center;gap:10px;padding:3px 0;font-variant-numeric:tabular-nums}

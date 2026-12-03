@@ -407,13 +407,15 @@ export default function CustomerPage({ id, onChanged }) {
               <span className="lg-tel"><span className="cal-tel on"><電話の絵 /></span>電話した日</span>
               <span style={{ color: 'var(--ink-3)' }}>
                 日を押すと、その日に入金約束を入れられます。
-                今日の枠の電話の印を押すと「電話、繋がらず」をメモに残します。
+                今日の枠の受話器を押すと「電話、繋がらず」をメモに残します。
+                押し間違いは、その日の枠を押すと出る欄から取り消せます。
               </span>
             </div>
 
             {day && (
               <DayBox
                 iso={day} 顧客={c} 予定={d.支払予定} 印={marks[day] || []}
+                電話={(d.電話 || []).filter((x) => x.日付 === day)}
                 editing={editing} setEditing={setEditing}
                 onClose={() => { setDay(null); setEditing(null); }}
                 onDone={() => { setDay(null); setEditing(null); load(); onChanged && onChanged(); }}
@@ -1521,7 +1523,7 @@ function EditCustomer({ c, 支払予定, onClose, onDone }) {
   );
 }
 
-function DayBox({ iso, 顧客, 予定, 印, editing, setEditing, onClose, onDone }) {
+function DayBox({ iso, 顧客, 予定, 印, 電話, editing, setEditing, onClose, onDone }) {
   const 未済 = 予定.filter((s) => s.状態 !== '入金済み');
   const 既定回 = (未済[0] || {}).回次 || '';
   const 既定額 = 未済[0] ? Math.max(0, 未済[0].請求 - 未済[0].入金) : '';
@@ -1578,6 +1580,27 @@ function DayBox({ iso, 顧客, 予定, 印, editing, setEditing, onClose, onDone
           <button className="btn btn-sm" onClick={onClose}>閉じる</button>
         </span>
       </h3>
+
+      {/* その日にかけた電話。押し間違いは、ここから1回ずつ取り消す */}
+      {電話 && 電話.length > 0 && (
+        <div className="day-tel" data-k="その日の電話">
+          <b className="day-tel-h">電話（繋がらず）{電話.length}回</b>
+          {電話.map((x) => (
+            <div className="day-tel-r" key={x.id}>
+              <span>{x.時刻}</span>
+              <button type="button" className="btn btn-sm" disabled={busy}
+                      onClick={async () => {
+                        if (!confirm(`${x.時刻} の電話を取り消します。\nメモに足した同じ行も消します。よろしいですか。`)) return;
+                        setBusy(true); setErr('');
+                        try {
+                          await api.postCustomer({ id: 顧客.id, 種類: '電話取り消し', 記録id: x.id });
+                          onDone();
+                        } catch (e) { setErr(e.message); setBusy(false); }
+                      }}>取り消す</button>
+            </div>
+          ))}
+        </div>
+      )}
 
       {印.filter((x) => x.t === 'due').map((e, i) => (
         <Note key={i}>
