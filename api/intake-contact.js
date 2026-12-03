@@ -1,5 +1,6 @@
 // エンジンから届く緊急連絡先・勤務先。
 // POST /api/intake-contact   見出し x-link-key（合言葉）
+//   本文 { ping:true } … 接続を試すだけ（合言葉が合っていれば { ok:true }。何も保存しない）
 //   本文 { token, name, car, vin, shop, values:{ emergencyName, emergencyRelation, emergencyTel,
 //          emergencyAddress, workplace, workplaceTel, workplaceAddress } }
 //
@@ -41,8 +42,10 @@ export default async (req, res) => {
   if (!同じか(req.headers['x-link-key'] || '', key)) return 返す(res, 401, { error: '合言葉が違います。' });
 
   try {
-    const sql = db();
     const b = await readBody(req);
+    // 接続を試すだけ（エンジンの設定画面の「接続を試す」）。合言葉が合っていれば返す。何も保存しない
+    if (b && b.ping === true) return ok(res, { ok: true, ping: true });
+    const sql = db();
     const token = 切る(b.token, 長さ.token), name = 切る(b.name, 長さ.name);
     if (!token || !name) return 返す(res, 400, { error: 'token と name が要ります。' });
     const v = b.values || {};

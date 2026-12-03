@@ -31,6 +31,12 @@ const 見る = async (id) => (await call('customer', { q: { id } })).body.顧客
   check('合言葉が違うと断る', r.code === 401, r);
   r = await 送る({ token: 't0', name: '誰か', values: {} });
   check('中身が空なら断る', r.code === 400, r);
+  r = await 送る({ ping: true });
+  check('接続を試す：合言葉が合えば ok', r.code === 200 && r.body.ok === true, r);
+  r = await 送る({ ping: true }, { 'x-link-key': 'ちがう' });
+  check('接続を試す：合言葉が違えば断る', r.code === 401, r);
+  const 件 = (await client.query('SELECT count(*)::int n FROM contact_inbox')).rows[0].n;
+  check('接続を試しても何も残らない', 件 === 0, 件);
 
   console.log('■ 台帳にいる方には、その場で入れる');
   const a = (await 登録('入金 一郎', { 緊急連絡先名前: '前の人', 勤務先住所: '前の住所' })).body.id;
