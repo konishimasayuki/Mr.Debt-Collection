@@ -3,6 +3,7 @@ import { api, yen, jpDate, md, ymd, 本日 } from '../api';
 import { Modal, Text, Money, Select, Err, Note, Empty, Loading,
          ContactFields } from '../components/ui';
 import KimariFields, { 決まりにする } from '../components/KimariFields';
+import ApplicationPanel from '../components/ApplicationPanel';
 import { 決まりの文, 変わり種か } from '../../api/_kimari.js';
 
 const p2 = (n) => String(n).padStart(2, '0');
@@ -240,6 +241,9 @@ export default function CustomerPage({ id, onChanged }) {
           })}
         </div>
       )}
+
+      {/* エンジンのフォームで届いた分割購入申込書。今の値と違う所を選んで反映する（モーダルにしない） */}
+      <ApplicationPanel id={id} onChanged={() => { load(); onChanged && onChanged(); }} />
 
       {/* 大事な数字。スマホでも折り返して全部見えるようにする（横に流さない） */}
       <div className="strip">

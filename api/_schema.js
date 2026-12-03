@@ -549,6 +549,19 @@ const STATEMENTS = [
      note                text
    )`,
   `CREATE INDEX IF NOT EXISTS contact_inbox_key_idx ON contact_inbox (name_key, received_at DESC)`,
+  // 2026-12：届くものが「分割購入申込書」になった。全部の項目（application）と車の表示（car_info）をそのまま残し、
+  // 顧客ページで見られるようにする。台帳の欄には空いている所だけ入れる（filled＝入れた列）。
+  // 今の値と違った所で「今の値のまま」を選んだものは kept（{列: そのときの申込書の値}）に覚え、同じ値ならもう聞かない
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS application jsonb`,
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS car_info jsonb`,
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS filled text[]`,
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS kept jsonb NOT NULL DEFAULT '{}'::jsonb`,
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS zip text`,
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS address text`,
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS guarantor_name text`,
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS guarantor_relation text`,
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS guarantor_tel text`,
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS guarantor_address text`,
 ];
 
 export { STATEMENTS };

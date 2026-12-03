@@ -24,3 +24,4 @@ node tests/calc-seed.mjs >/dev/null 2>&1; 出す tests/t-calcui.mjs
 node tests/arr-seed.mjs  >/dev/null 2>&1; 出す tests/t-arrearsui.mjs
 node tests/kimari-seed.mjs >/dev/null 2>&1; 出す tests/t-kimariui.mjs
 node tests/tel-seed.mjs  >/dev/null 2>&1; 出す tests/t-telui.mjs
+node tests/ap-seed.mjs   >/dev/null 2>&1; 出す tests/t-apui.mjs
