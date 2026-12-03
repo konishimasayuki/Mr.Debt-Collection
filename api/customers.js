@@ -10,6 +10,7 @@ import { 顧客一覧 } from './_list.js';
 import { guess, あいうえお順 } from './_yomi_dict.js';
 import { 郵便番号を整える } from './_zip.js';
 import { 決まりを読む, 変わり種か, 決まりの文 } from './_kimari.js';
+import { 預かりを入れる } from './_contact.js';
 
 const bad = (res, msg, why) => {
   res.statusCode = 400;
@@ -212,7 +213,13 @@ export default async (req, res) => {
            + (変わり種か(決まり) ? `（金額の決まり：${決まりの文(決まり)}）` : ''),
          String(b.メモ || '').trim() || null]);
 
-      return ok(res, { done: true, id, 氏名: name, 初回: start,
+      // エンジンのフォームで、この方の緊急連絡先・勤務先が先に届いていれば入れる（空いている欄だけ）。
+      // 入れられなくても登録は済んでいるので、登録は止めない
+      let 届いた連絡先 = false;
+      try { 届いた連絡先 = !!(await 預かりを入れる(sql, id, name, who)); }
+      catch (e) { console.warn('[customers] 届いた連絡先を入れられませんでした:', e && e.message); }
+
+      return ok(res, { done: true, id, 氏名: name, 初回: start, 届いた連絡先,
         最終回: dueOf(y0, m0, payDay, term), 支払総額,
         同姓同名: same.length ? same.length + 1 : 0 });
     }

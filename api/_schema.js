@@ -519,6 +519,36 @@ const STATEMENTS = [
      created_at timestamptz NOT NULL DEFAULT now()
    )`,
   `CREATE INDEX IF NOT EXISTS debug_image_idx ON debug_image (ticket_id, id)`,
+  // ── エンジンから届いた緊急連絡先・勤務先（お客様がフォームで入れたもの）──
+  // エンジンの納車段取り（ローンがホールディングスの車）で発行したフォームに、
+  // お客様が入れた内容がここに届く（api/intake-contact.js）。
+  // 同じお名前の顧客が1人だけいれば、届いたその場でその方に入れる（customer_id・applied_at が入る）。
+  // いなければ（納車前は台帳にまだいないことが多い）預かっておき、
+  // 顧客を登録したときに、空いている欄へ入れる（api/customers.js）。
+  // 同じお名前が2人以上いるときは、間違った方に入れないよう預かったままにする。
+  // token はエンジンのフォームの番号。同じものが2度届いても1件にする（送り直し）
+  `CREATE TABLE IF NOT EXISTS contact_inbox (
+     id                  serial PRIMARY KEY,
+     token               text NOT NULL UNIQUE,
+     name                text NOT NULL,
+     name_key            text NOT NULL,
+     car                 text,
+     vin                 text,
+     shop                text,
+     emergency_name      text,
+     emergency_relation  text,
+     emergency_tel       text,
+     emergency_address   text,
+     work_name           text,
+     work_tel            text,
+     work_address        text,
+     received_at         timestamptz NOT NULL DEFAULT now(),
+     customer_id         integer REFERENCES customer(id) ON DELETE SET NULL,
+     applied_at          timestamptz,
+     superseded          boolean NOT NULL DEFAULT false,
+     note                text
+   )`,
+  `CREATE INDEX IF NOT EXISTS contact_inbox_key_idx ON contact_inbox (name_key, received_at DESC)`,
 ];
 
 export { STATEMENTS };

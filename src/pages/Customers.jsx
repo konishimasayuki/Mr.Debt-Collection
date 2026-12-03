@@ -426,6 +426,7 @@ function NewCustomer({ onClose, onDone }) {
       const d = await api.addCustomer({ ...v, 開始月: 既定開始 });
       let msg = `${d.氏名}さんを登録しました。\n${d.初回} から ${d.最終回} まで、全${v.回数}回。`;
       if (d.同姓同名) msg += `\n\n※ 同じお名前の方が ${d.同姓同名}名 になりました。ご確認ください。`;
+      if (d.届いた連絡先) msg += `\n\nエンジンのフォームで届いていた緊急連絡先・勤務先を入れました（空いていた欄だけ）。顧客ページでご確認ください。`;
       alert(msg);
       onDone();
     } catch (e) { setErr(e.message); }

@@ -11,15 +11,15 @@ export const client = new pg.Client({ connectionString: DB });
 _db.setDb(async (t, p) => (await client.query(t, p || [])).rows);
 
 const 口 = ['session', 'customers', 'customer', 'payments', 'import', 'companies',
-  'setup', 'testcustomer', 'dashboard', 'debug', 'bank', 'excludes'];
+  'setup', 'testcustomer', 'dashboard', 'debug', 'bank', 'excludes', 'intake-contact'];
 const H = {};
 for (const n of 口) H[n] = (await import(`../api/${n}.js`)).default;
 
 // APIを直に呼ぶ。HTTPは通さないが、req/res の形は本番と同じ
-export function call(name, { method = 'GET', body, q, noauth } = {}) {
+export function call(name, { method = 'GET', body, q, noauth, headers } = {}) {
   const url = '/api/' + name + (q ? '?' + new URLSearchParams(q) : '');
   const req = { method, url,
-    headers: noauth ? {} : { cookie: `${COOKIE_NAME}=${SESSION_TOKEN}` }, body };
+    headers: { ...(noauth ? {} : { cookie: `${COOKIE_NAME}=${SESSION_TOKEN}` }), ...(headers || {}) }, body };
   let 済; const p = new Promise((r) => (済 = r));
   const res = {
     statusCode: 200, _h: {},
@@ -73,5 +73,8 @@ export async function reset() {
   }
   if (await ある('setting')) {
     await client.query('TRUNCATE setting');
+  }
+  if (await ある('contact_inbox')) {
+    await client.query('TRUNCATE contact_inbox RESTART IDENTITY');
   }
 }
