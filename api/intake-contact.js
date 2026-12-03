@@ -3,7 +3,8 @@
 // ── エンジンのサーバーから（見出し x-link-key の合言葉で確かめる）──
 // POST /api/intake-contact
 //   本文 { ping:true } … 接続を試すだけ（合言葉が合っていれば { ok:true }。何も保存しない）
-//   本文 { token, name, car, vin, shop, values:{…台帳の欄に入れる値（エンジンの名前）}, app:{…申込書の全部}, carInfo }
+//   本文 { token, name, car, vin, shop, values:{…台帳の欄に入れる値（エンジンの名前）}, app:{…申込書の全部}, carInfo, test }
+//   test:true … エンジンの設定「🧪 テスト」から出した URL の分。動作を試すための顧客（設定 → 動作を試すための顧客「テスト 太郎」）にだけ結びつける
 //
 // エンジンの納車段取り（ローンがホールディングスの車）で発行したフォームに、
 // お客様が入れた内容を、エンジンのサーバーが送ってくる。ログインの代わりに合言葉で確かめる。
@@ -117,20 +118,21 @@ export default async (req, res) => {
     }
 
     const cols = 連絡先の列.map(([, c]) => c);
+    const テスト = b.test === true;
     const ins = await sql(
-      `INSERT INTO contact_inbox (token, name, name_key, car, vin, shop, application, car_info, ${cols.join(', ')})
-       VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,${cols.map((_, i) => '$' + (i + 9)).join(',')})
+      `INSERT INTO contact_inbox (token, name, name_key, car, vin, shop, application, car_info, is_test, ${cols.join(', ')})
+       VALUES ($1,$2,$3,$4,$5,$6,$7::jsonb,$8::jsonb,$9,${cols.map((_, i) => '$' + (i + 10)).join(',')})
        ON CONFLICT (token) DO NOTHING RETURNING id`,
       [token, name, 名前の鍵(name), 切る(b.car, 長さ.car) || null, 切る(b.vin, 長さ.vin) || null,
-       切る(b.shop, 長さ.shop) || null, 小さいJSON(b.app), 小さいJSON(b.carInfo), ...cols.map((c) => 届[c])]);
+       切る(b.shop, 長さ.shop) || null, 小さいJSON(b.app), 小さいJSON(b.carInfo), テスト, ...cols.map((c) => 届[c])]);
     if (!ins.length) return ok(res, { status: 'pending', again: true });
     const id = ins[0].id;
 
     // この方の前の預かり（入れ直す前の内容）は、もう使わない
     await sql(`UPDATE contact_inbox SET superseded=true
-                WHERE name_key=$1 AND id<>$2 AND applied_at IS NULL`, [名前の鍵(name), id]);
+                WHERE name_key=$1 AND id<>$2 AND applied_at IS NULL AND is_test=$3`, [名前の鍵(name), id, テスト]);
 
-    const 候補 = await 同じお名前の顧客(sql, name);
+    const 候補 = await 同じお名前の顧客(sql, name, テスト);
     if (候補.length === 1) {
       const cid = 候補[0].id;
       const 入れた = await 顧客に入れる(sql, 届, cid);
@@ -142,6 +144,7 @@ export default async (req, res) => {
     }
     const note = 候補.length > 1
       ? `同じお名前の顧客が${候補.length}人いるため預かり中`
+      : テスト ? '動作を試すための顧客がいないため預かり中（設定 → 動作を試すための顧客 で作ってから、テストをやり直す）'
       : '台帳にまだいないため預かり中（顧客を登録したときに入れる）';
     await sql('UPDATE contact_inbox SET note=$1 WHERE id=$2', [note, id]);
     return ok(res, { status: 'pending', ambiguous: 候補.length > 1, note });

@@ -562,6 +562,8 @@ const STATEMENTS = [
   `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS guarantor_relation text`,
   `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS guarantor_tel text`,
   `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS guarantor_address text`,
+  // エンジンの設定「🧪 テスト」から出した URL の分。動作を試すための顧客（is_test）にだけ結びつける
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS is_test boolean NOT NULL DEFAULT false`,
 ];
 
 export { STATEMENTS };
