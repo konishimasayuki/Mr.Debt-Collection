@@ -127,7 +127,7 @@ export default function BankIntake({ onChanged }) {
               {失敗した口座.map((a) => (
                 <div key={a.id} style={{ fontSize: 13 }}>{a.銀行名}：{a.最後の失敗}</div>
               ))}
-              直らないときは、デバッグ依頼から知らせてください。
+              直らないときは、管理者に知らせてください。
             </Note>
           )}
         </>
