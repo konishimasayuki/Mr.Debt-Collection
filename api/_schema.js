@@ -564,6 +564,10 @@ const STATEMENTS = [
   `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS guarantor_address text`,
   // エンジンの設定「🧪 テスト」から出した URL の分。動作を試すための顧客（is_test）にだけ結びつける
   `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS is_test boolean NOT NULL DEFAULT false`,
+  // 2026-12：顧客一覧の「預かり中の申込書」で「不要」にしたもの（いつ・だれが）。預かり中に出さず、顧客を登録しても入れない。
+  // 消さずに残すので、「入れ直し済み・不要」から戻せる
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS dropped_at timestamptz`,
+  `ALTER TABLE contact_inbox ADD COLUMN IF NOT EXISTS dropped_by text`,
 ];
 
 export { STATEMENTS };

@@ -5,6 +5,7 @@
 // 2026-12：**台帳の欄には、空いている所だけ入れる。** 今の値と違う所は勝手に変えず、
 // 顧客ページで1件ずつ「今の値のまま／申込書の値にする」を選んでもらう（差異()・選んだ値を入れる()）。
 import { 郵便番号を整える } from './_zip.js';
+import { 字をそろえる } from './_kanji.js';
 
 // 届く項目（エンジンの名前）と、台帳の列・見出し
 export const 連絡先の列 = [
@@ -82,7 +83,7 @@ export async function 預かりを入れる(sql, customerId, name, who) {
   const k = 名前の鍵(name);
   if (!k) return null;
   const 待ち = await sql(
-    `SELECT * FROM contact_inbox WHERE name_key=$1 AND applied_at IS NULL AND superseded=false AND is_test=false
+    `SELECT * FROM contact_inbox WHERE name_key=$1 AND applied_at IS NULL AND superseded=false AND dropped_at IS NULL AND is_test=false
       ORDER BY received_at DESC, id DESC`, [k]);
   if (!待ち.length) return null;
   const 届 = 待ち[0];
@@ -97,4 +98,50 @@ export async function 預かりを入れる(sql, customerId, name, who) {
              VALUES ($1,$2,'設定',$3)`,
     [customerId, who, `エンジンのフォームで届いていた分割購入申込書を結びつけた（空いていた欄に入れたもの ${入れた.length}件）`]);
   return 届.id;
+}
+
+// ── 預かり中の申込書を、人が顧客を選んで結びつける（2026-12）──────────
+// お名前の書き方が台帳と少し違うと、届いたときにも顧客を登録したときにも自動では結びつかない。
+// 顧客一覧の「預かり中の申込書」で、似ている顧客を出し、人が選んで結びつける（api/intake-contact.js）。
+
+// 預かり中＝まだ結びついていない・入れ直しで使わなくなっていない・「不要」にしていない
+export const 預かり中の条件 = 'applied_at IS NULL AND superseded=false AND dropped_at IS NULL';
+
+const 一字違い = (a, b) => {
+  if (a === b) return true;
+  if (Math.abs(a.length - b.length) > 1) return false;
+  const x = Array.from(a), y = Array.from(b);
+  let i = 0; while (i < x.length && i < y.length && x[i] === y[i]) i++;
+  let j = 0; while (j < x.length - i && j < y.length - i && x[x.length - 1 - j] === y[y.length - 1 - j]) j++;
+  return Math.max(x.length, y.length) - i - j <= 1;
+};
+const 名字 = (s) => { const p = 字をそろえる(String(s || '').normalize('NFKC').trim()).split(/[\s　]+/); return p.length > 1 ? p[0] : ''; };
+const 車の字 = (s) => String(s || '').normalize('NFKC').replace(/[\s　]+/g, '').toLowerCase();
+
+// 届いた申込書（row：name・car・car_info）と顧客（name・car）が似ている理由。似ていなければ null
+export function 似ている理由(row, 顧客) {
+  const a = 名前の鍵(row.name), b = 名前の鍵(顧客.name);
+  if (!a || !b) return null;
+  if (a === b) return '同じお名前';
+  const fa = 字をそろえる(a), fb = 字をそろえる(b);
+  if (fa === fb) return '旧字体の違い';
+  if (Array.from(fa).length >= 3 && Array.from(fb).length >= 3 && 一字違い(fa, fb)) return '1文字違い';
+  const 車 = 車の字(顧客.car), 届いた車 = 車の字([row.car, row.car_info && row.car_info.name].filter(Boolean).join(' '));
+  if (名字(row.name) && 名字(row.name) === 名字(顧客.name) && 車.length >= 2 && 届いた車.includes(車)) return '名字と車種が同じ';
+  return null;
+}
+const 理由の順 = ['同じお名前', '旧字体の違い', '1文字違い', '名字と車種が同じ'];
+// 顧客の一覧から似ている方を、似ている順に。試しの申込書は試しの顧客から、本物は本物から
+export function 似ている顧客(row, 顧客達) {
+  return 顧客達.filter((c) => !!c.is_test === !!row.is_test)
+    .map((c) => ({ c, 理由: 似ている理由(row, c) })).filter((x) => x.理由)
+    .sort((x, y) => 理由の順.indexOf(x.理由) - 理由の順.indexOf(y.理由));
+}
+
+// この顧客に結びつけたら、どの欄がどうなるか（申込書に値がある欄だけ）。
+// 入れる＝台帳が空いている（結びつけると入る）／同じ／違う（変えない。顧客ページで選ぶ）
+export function 入るもの(cur, 届) {
+  return 連絡先の列.map(([, col, label]) => ({ 列: col, 項目: label, 今の値: cur[col] ?? '', 申込書の値: 届[col] ?? '' }))
+    .filter((d) => String(d.申込書の値).trim())
+    .map((d) => ({ ...d, 結果: !String(d.今の値).trim() ? '入れる' : 同じ値(d.今の値, d.申込書の値) ? '同じ' : '違う' }));
 }

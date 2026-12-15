@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { api, jpDate, 本日 } from './api';
 import { Err, Loading } from './components/ui';
 import Customers from './pages/Customers';
+import Inbox from './pages/Inbox';
 import Dashboard from './pages/Dashboard';
 import CustomerPage from './pages/CustomerPage';
 import PaymentEntry from './pages/PaymentEntry';
@@ -49,6 +50,7 @@ export default function App() {
   // 経営者も担当者も、その日の状況をここで確かめてから動くため
   const [tab, setTab] = useState('dash');
   const [customerId, setCustomerId] = useState(null);   // 顧客ページを開いているとき
+  const [預かり, set預かり] = useState(false);          // 顧客一覧の「預かり中の申込書」を開いているとき
   const [jump, setJump] = useState(null);      // 未入金などから飛んできたときの検索語
   const [reloadKey, setReloadKey] = useState(0);
   // 描き始めの一度だけ読む。あとから変わっても画面を切り替えない
@@ -94,7 +96,7 @@ export default function App() {
   }, []);
   const onJumped = useCallback(() => setJump(null), []);
 
-  const goTab = (key) => { setCustomerId(null); setTab(key); };
+  const goTab = (key) => { setCustomerId(null); set預かり(false); setTab(key); };
 
   const 確認中 = me === null;
   // はじめて開いた端末だけは、ログイン画面と台帳のどちらを出すか分からない。
@@ -146,8 +148,10 @@ export default function App() {
           </>
         ) : customerId ? (
           <CustomerPage id={customerId} onChanged={refresh} />
+        ) : tab === 'customers' && 預かり ? (
+          <Inbox onBack={() => set預かり(false)} onOpen={setCustomerId} onChanged={refresh} />
         ) : tab === 'customers' ? (
-          <Customers key={reloadKey} onOpen={setCustomerId} onChanged={refresh} />
+          <Customers key={reloadKey} onOpen={setCustomerId} onChanged={refresh} onInbox={() => set預かり(true)} />
         ) : tab === 'dash' ? (
           <Dashboard key={reloadKey} onOpen={setCustomerId} />
         ) : tab === 'entry' ? (

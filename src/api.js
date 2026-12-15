@@ -115,6 +115,11 @@ export const api = {
   // エンジンのフォームで届いた分割購入申込書（顧客ページの枠）。違う所を選んで反映する
   application: (id) => call('/api/intake-contact' + q({ customer: id }), { 取り直す: true }),
   applyApplication: (body) => call('/api/intake-contact', { method: 'PATCH', body }),
+  // 預かり中の申込書（顧客一覧から）。件数・一覧（pending|done|dropped）・1件・結びつける・不要にする・戻す
+  inboxCount: () => call('/api/intake-contact' + q({ inbox: 'count' }), { 取り直す: true }),
+  inbox: (種類) => call('/api/intake-contact' + q({ inbox: 種類 }), { 取り直す: true }),
+  inboxItem: (id, 探す) => call('/api/intake-contact' + q(探す ? { inbox: id, q: 探す } : { inbox: id }), { 取り直す: true }),
+  inboxDo: (action, body) => call('/api/intake-contact' + q({ action }), { method: 'POST', body }),
   postCustomer: (body) => call('/api/customer', { method: 'POST', body }),
 
   // 入金

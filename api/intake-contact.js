@@ -19,11 +19,20 @@
 // ── 顧客ページから（ログインが要る）──
 // GET   /api/intake-contact?customer=ID … その方に結びついたいちばん新しい申込書と、今の値と違う所
 // PATCH /api/intake-contact {id, 申込書にする:[列], 今のまま:[列]} … 違う所を選んで反映する
+//
+// ── 顧客一覧の「預かり中の申込書」から（ログインが要る。2026-12）──
+// GET  /api/intake-contact?inbox=count                 … 預かり中の件数（顧客一覧のボタン）
+// GET  /api/intake-contact?inbox=pending|done|dropped  … 一覧（預かり中・結びつけ済み・入れ直し済みと不要）。預かり中には似ている顧客を付ける
+// GET  /api/intake-contact?inbox=ID[&q=探す字]         … 1件の中身と、似ている顧客（q があれば探した顧客）、結びつけたらどの欄がどうなるか
+// POST /api/intake-contact?action=link   {id, customerId} … 選んだ顧客に結びつける（空いている欄だけ入れる。違う所は顧客ページで選ぶ）
+// POST /api/intake-contact?action=drop   {id}             … 不要にする（消さない。顧客を登録しても入れない）
+// POST /api/intake-contact?action=undrop {id}             … 不要を取り消して預かり中に戻す
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { db, fail, ok } from './_db.js';
 import { readBody, query } from './_lib.js';
 import { requireSession, recordedBy } from './_auth.js';
-import { 連絡先の列, 届いた値, 名前の鍵, 同じお名前の顧客, 顧客に入れる, 差異, 列か } from './_contact.js';
+import { 連絡先の列, 届いた値, 名前の鍵, 同じお名前の顧客, 顧客に入れる, 差異, 列か,
+         預かり中の条件, 似ている顧客, 入るもの } from './_contact.js';
 
 const 返す = (res, code, body) => {
   res.statusCode = code;
@@ -54,8 +63,103 @@ async function 顧客の申込書(sql, cid) {
     空いていた欄に入れた: (r.filled || []).length, 違う所: 差異(cur, r) };
 }
 
+// ── 預かり中の申込書（顧客一覧から）──────────────────
+const 状態の条件 = {
+  pending: 預かり中の条件,
+  done: 'applied_at IS NOT NULL',
+  dropped: 'applied_at IS NULL AND (superseded OR dropped_at IS NOT NULL)',
+};
+const 顧客の列 = `id, name, kana, car, is_test, monthly_amount, term_count, start_date, created_at, ${連絡先の列.map(([, c]) => c).join(', ')}`;
+const 顧客の顔 = (c) => ({ id: c.id, 氏名: c.name, よみ: c.kana || '', 車種: c.car || '', 月々: c.monthly_amount, 回数: c.term_count,
+  開始: c.start_date, 登録: c.created_at, テスト: !!c.is_test });
+const 箱の顔 = (r) => ({ id: r.id, 受付: r.received_at, 氏名: r.name, 車: r.car || '', 車台番号: r.vin || (r.car_info && r.car_info.vin) || '',
+  車の表示: r.car_info || null, 販売店: r.shop || '', メモ: r.note || '', テスト: !!r.is_test, 顧客: r.customer_id || null,
+  顧客名: r.customer_name || '', 結びつけた: r.applied_at || null, 入れ直し済み: !!r.superseded, 不要: r.dropped_at || null, 不要にした人: r.dropped_by || '' });
+
+async function 預かりの一覧(sql, 種類) {
+  const 件数 = (await sql(`SELECT ${Object.entries(状態の条件).map(([k, w]) => `count(*) FILTER (WHERE ${w})::int AS ${k}`).join(', ')} FROM contact_inbox`))[0];
+  const rows = await sql(`SELECT ci.*, c.name AS customer_name FROM contact_inbox ci LEFT JOIN customer c ON c.id=ci.customer_id
+                           WHERE ${状態の条件[種類].replace(/\b(applied_at|superseded|dropped_at)\b/g, 'ci.$1')}
+                           ORDER BY ci.received_at DESC, ci.id DESC LIMIT 300`);
+  let 顧客達 = [];
+  if (種類 === 'pending' && rows.length) 顧客達 = await sql(`SELECT id, name, car, is_test FROM customer WHERE archived=false`);
+  return { 件数: { 預かり中: 件数.pending, 結びつけ済み: 件数.done, 入れ直し済み・不要: 件数.dropped },
+    一覧: rows.map((r) => ({ ...箱の顔(r),
+      似ている顧客: 種類 === 'pending' ? 似ている顧客(r, 顧客達).slice(0, 3).map((x) => ({ id: x.c.id, 氏名: x.c.name, 理由: x.理由 })) : [] })) };
+}
+
+async function 預かりの1件(sql, id, 探す) {
+  const r = (await sql(`SELECT ci.*, c.name AS customer_name FROM contact_inbox ci LEFT JOIN customer c ON c.id=ci.customer_id WHERE ci.id=$1`, [id]))[0];
+  if (!r) return null;
+  const 顧客達 = await sql(`SELECT ${顧客の列} FROM customer WHERE archived=false AND is_test=$1`, [!!r.is_test]);
+  const 付ける = (c, 理由) => ({ ...顧客の顔(c), 理由: 理由 || '', 入るもの: 入るもの(c, r) });
+  const 似 = 似ている顧客(r, 顧客達).slice(0, 8).map((x) => 付ける(x.c, x.理由));
+  let 探した = null;
+  const k = String(探す || '').normalize('NFKC').replace(/[\s　]+/g, '').toLowerCase();
+  if (k) {
+    const 字 = (s) => String(s || '').normalize('NFKC').replace(/[\s　]+/g, '').toLowerCase();
+    探した = 顧客達.filter((c) => 字(c.name).includes(k) || 字(c.kana).includes(k) || 字(c.car).includes(k) || String(c.id) === k)
+      .slice(0, 20).map((c) => 付ける(c, (似.find((x) => x.id === c.id) || {}).理由));
+  }
+  return { 申込書: { ...箱の顔(r), 申込書: r.application || null,
+    値: Object.fromEntries(連絡先の列.map(([, c, l]) => [l, r[c] || ''])) }, 似ている顧客: 似, 探した };
+}
+
+async function 預かりを操作する(req, res, sql, action) {
+  const b = await readBody(req);
+  const id = Number(b.id) || 0;
+  const r = (await sql('SELECT * FROM contact_inbox WHERE id=$1', [id]))[0];
+  if (!r) return 返す(res, 404, { error: '申込書が見つかりません。' });
+  if (r.applied_at) return 返す(res, 409, { error: 'この申込書は、もう顧客に結びついています。' });
+  const who = recordedBy(req);
+  if (action === 'drop') {
+    await sql('UPDATE contact_inbox SET dropped_at=now(), dropped_by=$2 WHERE id=$1', [id, who]);
+    return ok(res, { done: true });
+  }
+  if (action === 'undrop') {
+    await sql('UPDATE contact_inbox SET dropped_at=NULL, dropped_by=NULL WHERE id=$1', [id]);
+    return ok(res, { done: true });
+  }
+  // link
+  const cid = Number(b.customerId) || 0;
+  const c = (await sql('SELECT id, name, is_test, archived FROM customer WHERE id=$1', [cid]))[0];
+  if (!c || c.archived) return 返す(res, 404, { error: '顧客が見つかりません。' });
+  if (!!c.is_test !== !!r.is_test) return 返す(res, 400, { error: r.is_test ? 'テストの申込書は、動作を試すための顧客にだけ結びつけられます。' : '動作を試すための顧客には結びつけられません。' });
+  // 同時に2人が押したときに二重にならないよう、まだ結びついていないときだけ印を付ける
+  const 取れた = await sql(`UPDATE contact_inbox SET customer_id=$1, applied_at=now(), note=$3, dropped_at=NULL, dropped_by=NULL
+                             WHERE id=$2 AND applied_at IS NULL RETURNING id`, [cid, id, `手で結びつけた（${who}）`]);
+  if (!取れた.length) return 返す(res, 409, { error: 'この申込書は、もう顧客に結びついています。' });
+  const 入れた = await 顧客に入れる(sql, 届いた値付き(r), cid);
+  await sql('UPDATE contact_inbox SET filled=$2 WHERE id=$1', [id, 入れた]);
+  await sql(`INSERT INTO event (customer_id, recorded_by, kind, text) VALUES ($1,$2,'設定',$3)`,
+    [cid, who, `預かり中だった分割購入申込書（${r.name} 様・${new Date(r.received_at).toLocaleDateString('ja-JP', { timeZone: 'Asia/Tokyo' })} 受付）を手で結びつけた（空いていた欄に入れたもの ${入れた.length}件。違う所は顧客ページで選ぶ）`]);
+  return ok(res, { done: true, customerId: cid, filled: 入れた.length });
+}
+// contact_inbox の行は、台帳の列の名前で値を持っている（顧客に入れる() が受け取る形と同じ）
+const 届いた値付き = (r) => Object.fromEntries(連絡先の列.map(([, c]) => [c, r[c]]));
+
 export default async (req, res) => {
   const method = (req.method || 'GET').toUpperCase();
+  const 問 = query(req);
+
+  // ── 顧客一覧の「預かり中の申込書」から ─────────────
+  if ((method === 'GET' && 問.inbox) || (method === 'POST' && 問.action)) {
+    if (!requireSession(req, res)) return;
+    try {
+      const sql = db();
+      if (method === 'POST') {
+        if (!['link', 'drop', 'undrop'].includes(問.action)) return 返す(res, 400, { error: 'できない操作です。' });
+        return await 預かりを操作する(req, res, sql, 問.action);
+      }
+      if (問.inbox === 'count') return ok(res, { 預かり中: (await sql(`SELECT count(*)::int n FROM contact_inbox WHERE ${預かり中の条件}`))[0].n });
+      if (状態の条件[問.inbox]) return ok(res, await 預かりの一覧(sql, 問.inbox));
+      const d = await 預かりの1件(sql, Number(問.inbox) || 0, 問.q);
+      if (!d) return 返す(res, 404, { error: '申込書が見つかりません。' });
+      return ok(res, d);
+    } catch (e) {
+      return fail(res, e, 'intake-contact');
+    }
+  }
 
   // ── 顧客ページから ─────────────────────────
   if (method === 'GET' || method === 'PATCH') {

@@ -23,7 +23,7 @@ const 帯の下 = () => Math.max(寸法('.head', 'bottom'), 寸法('.idx', 'bott
 const 貼り付いたときの帯の下 = () => 寸法('.head', 'height') + 寸法('.idx', 'height');
 const 余白 = 8;   // 見出しを帯からこれだけ離して止める
 
-export default function Customers({ onOpen, onChanged }) {
+export default function Customers({ onOpen, onChanged, onInbox }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
   const [open, setOpen] = useState(false);
@@ -34,6 +34,9 @@ export default function Customers({ onOpen, onChanged }) {
   const 表 = useRef(null);
 
   const [月ごと, set月ごと] = useState([]);
+  // 預かり中の分割購入申込書の件数（右上のボタン）。読めなくても一覧は出す
+  const [預かり, set預かり] = useState(null);
+  useEffect(() => { api.inboxCount().then((d) => set預かり(d.預かり中)).catch(() => set預かり(null)); }, []);
   const load = () => {
     setErr('');
     api.customers()
@@ -158,6 +161,11 @@ export default function Customers({ onOpen, onChanged }) {
           {/* よみが空だと、CSVの振込人名からお客様を当てられない。
               入れる場所は、名前が並んでいるこの画面がいちばん分かりやすい。
               全員そろっても消さない。読み方が違っていれば、あとから直すため */}
+          {/* エンジンのフォームから届き、まだ顧客に結びついていない申込書（src/pages/Inbox.jsx）。
+              預かり中があるときだけ件数つきで目立たせる。0件でも、結びつけ済みを見返す入口として残す */}
+          {onInbox && <button className={'btn' + (預かり > 0 ? ' ib-btn-on' : '')} onClick={onInbox}>
+            預かり中の申込書{預かり > 0 && <span className="ib-count">{預かり}</span>}
+          </button>}
           <button className="btn" onClick={() => setかな(true)}>
             {空のよみ > 0 ? `よみを入れる（${空のよみ}名）` : 'よみを直す'}
           </button>
