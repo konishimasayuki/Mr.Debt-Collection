@@ -1188,3 +1188,18 @@ th.memo-h{min-width:220px}
 td.memo{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height:1.5;
   color:var(--ink-2);min-width:220px;max-width:360px;vertical-align:top}
 .sum-row .sum-amt{font-family:var(--mono);font-size:15px;margin:0 8px}
+
+/* 顧客一覧：メモの下に、最後の電話を小さく出す */
+.memo-tel{display:block;margin-top:3px;font-size:11.5px;color:#B0021A;white-space:normal}
+
+/* 顧客ページ：電話の記録 */
+.tel-log h3{display:flex;align-items:baseline;gap:8px}
+.tel-log-n{font-size:12px;color:var(--ink-3);font-weight:normal}
+.tel-log-none{font-size:12.5px;color:var(--ink-3);margin:0}
+.tel-log-r{display:flex;align-items:center;gap:12px;padding:5px 0;border-bottom:1px solid var(--rule);
+  font-size:13px}
+.tel-log-r:last-of-type{border-bottom:0}
+.tel-log-at{font-family:var(--mono);font-size:12.5px;min-width:130px}
+.tel-log-r .btn{margin-left:auto}
+.lnk-btn{appearance:none;background:none;border:0;padding:6px 0 0;font:inherit;font-size:12.5px;
+  color:var(--indigo);text-decoration:underline;cursor:pointer}

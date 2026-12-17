@@ -891,15 +891,14 @@ export default async (req, res) => {
         const 時 = (await sql(
           `SELECT to_char(now() AT TIME ZONE 'Asia/Tokyo','HH24:MI') AS t`))[0].t;
         const 文 = `${日.replace(/-/g, '/')}/${時}に電話、繋がらず`;
+        // 電話の記録は「この顧客についてのメモ」には足さない。
+        // 顧客ページの「電話の記録」欄と、顧客一覧の「最後の電話」に出す。
+        // メモに足すと、電話のたびにメモが伸びて、書いておきたい事情が埋もれるため
         await sql(`INSERT INTO call_log (customer_id, call_date, result, created_by)
                    VALUES ($1,$2,'繋がらず',$3)`, [id, 日, who]);
-        const メ = await sql(
-          `UPDATE customer SET memo = CASE WHEN COALESCE(memo,'') = '' THEN $1
-                                          ELSE memo || E'\n' || $1 END
-            WHERE id=$2 RETURNING memo`, [文, id]);
         await sql(`INSERT INTO event (customer_id, recorded_by, kind, text, memo)
                    VALUES ($1,$2,'記録',$3,NULL)`, [id, who, 文]);
-        return ok(res, { done: true, 文, メモ: メ[0].memo });
+        return ok(res, { done: true, 文 });
       }
 
       // ── 電話の取り消し（押し間違い） ─────────────────────

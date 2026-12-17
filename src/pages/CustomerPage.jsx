@@ -427,6 +427,9 @@ export default function CustomerPage({ id, onChanged }) {
             )}
           </div>
 
+          {/* 電話の記録。メモとは分けて持つ（メモが電話の行で埋もれないように） */}
+          <TelLog 顧客id={c.id} 電話={d.電話 || []}
+                  onDone={() => { load(); onChanged && onChanged(); }} />
           <CustomerMemo key={c.id} c={c} onDone={() => { load(); onChanged && onChanged(); }} />
         </div>
 
@@ -1743,5 +1746,51 @@ function 電話の絵() {
         1.1.4 2.3.6 3.6.6.6 0 1 .4 1 1V20c0 .6-.4 1-1 1A17 17 0 0 1 3 4c0-.6.4-1 1-1h3.5c.6 0
         1 .4 1 1 0 1.3.2 2.5.6 3.6.1.3 0 .7-.2 1l-2.3 2.2z" />
     </svg>
+  );
+}
+
+// ── 電話の記録 ───────────────────────────────
+// カレンダーの受話器を押した記録を、新しい順に並べる。
+// 「この顧客についてのメモ」とは別に持つ（メモが電話の行で埋もれないように）。
+// 押し間違いは、ここからも1回ずつ取り消せる。
+function TelLog({ 顧客id, 電話, onDone }) {
+  const [busy, setBusy] = useState(false);
+  const [err, setErr] = useState('');
+  const [全部, set全部] = useState(false);
+  const 並び = [...電話].reverse();          // 新しい順
+  const 見せる = 全部 ? 並び : 並び.slice(0, 5);
+  const 取り消す = async (x) => {
+    if (!confirm(`${x.日付.replace(/-/g, '/')} ${x.時刻} の電話を取り消します。よろしいですか。`)) return;
+    setBusy(true); setErr('');
+    try { await api.postCustomer({ id: 顧客id, 種類: '電話取り消し', 記録id: x.id }); onDone(); }
+    catch (e) { setErr(e.message); }
+    finally { setBusy(false); }
+  };
+  return (
+    <div className="sec tel-log" data-k="電話の記録">
+      <h3>電話の記録 <span className="tel-log-n">{電話.length}回</span></h3>
+      {電話.length === 0 ? (
+        <p className="tel-log-none">
+          まだありません。カレンダーの今日の枠の受話器を押すと、ここに残ります。
+        </p>
+      ) : (
+        <>
+          {見せる.map((x) => (
+            <div className="tel-log-r" key={x.id}>
+              <span className="tel-log-at">{x.日付.replace(/-/g, '/')} {x.時刻}</span>
+              <span>電話、{x.結果 || '繋がらず'}</span>
+              <button type="button" className="btn btn-sm" disabled={busy}
+                      onClick={() => 取り消す(x)}>取り消す</button>
+            </div>
+          ))}
+          {並び.length > 5 && (
+            <button type="button" className="lnk-btn" onClick={() => set全部(!全部)}>
+              {全部 ? '新しい5件だけ出す' : `ほか${並び.length - 5}件も出す`}
+            </button>
+          )}
+        </>
+      )}
+      <Err>{err}</Err>
+    </div>
   );
 }

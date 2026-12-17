@@ -17,7 +17,7 @@ export async function 顧客一覧(sql, 絞り込み) {
   // is_test は c.* にも入るが、わざと名指しで書いている。
   // 列がまだ無いデータベースでは、ここで符号 42703 になって
   // _db.js が一度だけテーブルを作り直してくれる（画面から何も押さずに追いつく）。
-  const [customers, schedules, paidRows, promises] = await Promise.all([
+  const [customers, schedules, paidRows, promises, 電話] = await Promise.all([
     sql(`SELECT c.*, c.is_test, c.status, a.name AS assignor_name, b.name AS assignee_name
            FROM customer c
            LEFT JOIN company a ON a.id = c.assignor_id
@@ -33,7 +33,13 @@ export async function 顧客一覧(sql, 絞り込み) {
     // まだ果たされていない入金約束。未入金の行に「いつ払うと言ったか」を出す
     sql(`SELECT customer_id, schedule_no, promised_on, until_time, amount
            FROM promise WHERE done = false ORDER BY promised_on, id`),
+    // 電話の記録（カレンダーの受話器）。顧客ごとの回数と、最後にかけた日時
+    sql(`SELECT customer_id, count(*)::int AS n,
+                to_char(max(called_at) AT TIME ZONE 'Asia/Tokyo','YYYY-MM-DD HH24:MI') AS last
+           FROM call_log GROUP BY customer_id`),
   ]);
+  const 電話ごと = {};
+  電話.forEach((x) => (電話ごと[x.customer_id] = { 回数: x.n, 最後: x.last }));
   const paidBy = {};
   paidRows.forEach((r) => (paidBy[r.schedule_id] = r.n));
 
@@ -80,6 +86,8 @@ export async function 顧客一覧(sql, 絞り込み) {
       電話番号: c.tel || '',
       // この顧客についてのメモ（顧客ページで書くもの）。顧客一覧の右端に出す
       メモ: c.memo || '',
+      // 電話の記録（受話器を押した回数と、最後にかけた日時）。無ければ null
+      電話: 電話ごと[c.id] || null,
       // 督促。回ごとに持つので、次の回になれば「未督促」から始まる
       ...督促の様子(今の回),
       // いつ払うと言ったか。約束の日を過ぎていれば 約束切れ
