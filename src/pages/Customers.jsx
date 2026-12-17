@@ -292,7 +292,8 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
                 <th className="num">毎月の支払日</th>
                 <th className="num">金額</th>
                 <th className="num">残り支払い回数</th>
-                <th className="num">残債金額</th>
+                {/* 顧客ページの「この顧客についてのメモ」。行を開かずに読めるように */}
+                <th className="memo-h">メモ</th>
               </tr>
             </thead>
             {/* 残債の総額。経営者がいちばん見たい数字なので、
@@ -300,14 +301,14 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
                 検索で絞れば、絞ったぶんの総額になる */}
             <tbody className="sum">
               <tr className="sum-row">
-                <th colSpan={6}>
-                  残債金額の総額
+                {/* 顧客ごとの残債は行に出さない（右端はメモ）。総額だけをここに出す */}
+                <th colSpan={7}>
+                  残債金額の総額 <b className="sum-amt">{yen(残債の総額)}円</b>
                   <span>
                     {残債の人.length}名ぶん
                     {引き上げ数 > 0 && `（引き上げ ${引き上げ数}名は除く）`}
                   </span>
                 </th>
-                <td className="num">{yen(残債の総額)}円</td>
               </tr>
             </tbody>
             {組.map(({ 行: g, 人 }) => (
@@ -354,7 +355,16 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
                     <td className="num" data-label="毎月の支払日">{r.毎月の支払日}日</td>
                     <td className="num" data-label="金額">{yen(r.金額)}円</td>
                     <td className="num" data-label="残り支払い回数">{r.残り支払い回数}回</td>
-                    <td className="num strong" data-label="残債金額">{yen(r.残債金額)}円</td>
+                    <td className="memo" data-label="メモ">
+                      {r.メモ ? r.メモ : (!r.電話 && <span className="none">—</span>)}
+                      {/* 電話の記録はメモとは別に持つ。最後にかけた日時だけを小さく出す */}
+                      {r.電話 && (
+                        <span className="memo-tel" data-k="最後の電話">
+                          ☎ 最後の電話 {r.電話.最後.slice(5, 10).replace('-', '/')} {r.電話.最後.slice(11)}
+                          （繋がらず・計{r.電話.回数}回）
+                        </span>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
