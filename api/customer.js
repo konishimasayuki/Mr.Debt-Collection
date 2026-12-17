@@ -886,10 +886,15 @@ export default async (req, res) => {
         const 日 = String(b.日付 || '').trim();
         if (!/^\d{4}-\d{2}-\d{2}$/.test(日)) return bad(res, 'どの日の電話かを指定してください。');
         // 残すのは押したときの時刻なので、受け付けるのは今日の分だけ。
-        // 別の日を受けると、その日の日付に今の時刻が付いた、ありえない行になる
-        if (日 !== today()) return bad(res, '電話は今日の分だけ残せます。');
-        const 時 = (await sql(
-          `SELECT to_char(now() AT TIME ZONE 'Asia/Tokyo','HH24:MI') AS t`))[0].t;
+        // 別の日を受けると、その日の日付に今の時刻が付いた、ありえない行になる。
+        //
+        // 「今日」は**日本時間**で決める。today() は世界標準時の日付なので、
+        // 日本時間の0時〜9時のあいだは前の日になり、画面の今日と食い違って断ってしまう
+        const 今 = (await sql(
+          `SELECT to_char(now() AT TIME ZONE 'Asia/Tokyo','YYYY-MM-DD') AS d,
+                  to_char(now() AT TIME ZONE 'Asia/Tokyo','HH24:MI') AS t`))[0];
+        if (日 !== 今.d) return bad(res, '電話は今日の分だけ残せます。');
+        const 時 = 今.t;
         const 文 = `${日.replace(/-/g, '/')}/${時}に電話、繋がらず`;
         // 電話の記録は「この顧客についてのメモ」には足さない。
         // 顧客ページの「電話の記録」欄と、顧客一覧の「最後の電話」に出す。

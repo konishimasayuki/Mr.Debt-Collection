@@ -17,7 +17,9 @@ export const 開く = () => chromium.launch({ executablePath: '/opt/pw-browsers/
 
 // ログインまで済ませた画面を返す
 export async function 入る(b, 幅 = 1400, 高 = 1000) {
-  const p = await b.newPage({ viewport: { width: 幅, height: 高 } });
+  // 端末の時計は日本時間にそろえる（使う人の端末は日本時間。
+  // 入れ物の時計は世界標準時なので、そのままだと朝0時〜9時に「今日」が1日ずれる）
+  const p = await b.newPage({ viewport: { width: 幅, height: 高 }, timezoneId: 'Asia/Tokyo' });
   p.on('dialog', (d) => d.accept());
   await p.goto(B, { waitUntil: 'networkidle' });
   await p.fill('input[autocomplete="username"]', 'a');
