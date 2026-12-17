@@ -1182,3 +1182,9 @@ table.inv-k td.inv-blank{height:30px}
 .ib-t .mono,.ib-sub.mono{font-family:var(--mono);font-size:12.5px}
 .ib-act{text-align:right;vertical-align:top}.ib-act>div{display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}
 @media (max-width:900px){.ib-filter .search{margin-left:0;width:100%;min-width:0}.ib-drop{margin-left:0}.ib-dl{grid-template-columns:96px minmax(0,1fr)}}
+
+/* 顧客一覧：右端のメモ。改行はそのまま出す（2行以上になってよい） */
+th.memo-h{min-width:220px}
+td.memo{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height:1.5;
+  color:var(--ink-2);min-width:220px;max-width:360px;vertical-align:top}
+.sum-row .sum-amt{font-family:var(--mono);font-size:15px;margin:0 8px}
