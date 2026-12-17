@@ -114,6 +114,13 @@ await sp.click('.tab:has-text("顧客一覧")');
 await sp.waitForSelector('tbody tr.clickable');
 await sp.waitForTimeout(600);
 check('一覧がはみ出さない', await sp.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth + 1));
+check('スマホでも、最後の電話はメモの下に出る（横に並ばない）', await sp.evaluate(() => {
+  const td = [...document.querySelectorAll('tbody tr.clickable')]
+    .find((tr) => tr.innerText.includes('アオキ 一郎')).querySelector('td.memo');
+  const t = td.querySelector('[data-k="最後の電話"]').getBoundingClientRect();
+  const r = document.createRange(); r.selectNodeContents(td.querySelector('.memo-in').firstChild);
+  return t.top >= r.getBoundingClientRect().bottom - 1;
+}));
 await 開く人(sp, 'アオキ 一郎');
 const 枠 = await sp.locator(`.cal-c[data-iso="${今日}"] button[data-k="電話"]`).boundingBox();
 check('指で押せる大きさ（20px以上）', 枠 && 枠.width >= 20 && 枠.height >= 20, 枠);

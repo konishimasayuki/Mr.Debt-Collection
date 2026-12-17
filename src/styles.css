@@ -1190,6 +1190,7 @@ td.memo{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height
 .sum-row .sum-amt{font-family:var(--mono);font-size:15px;margin:0 8px}
 
 /* 顧客一覧：メモの下に、最後の電話を小さく出す */
+.memo-in{min-width:0;flex:1}
 .memo-tel{display:block;margin-top:3px;font-size:11.5px;color:#B0021A;white-space:normal}
 
 /* 顧客ページ：電話の記録 */
