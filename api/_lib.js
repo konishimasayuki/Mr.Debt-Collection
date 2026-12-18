@@ -42,7 +42,11 @@ function normPayer(s) {
 const pad = (n) => String(n).padStart(2, '0');
 const iso = (d) => `${d.getUTCFullYear()}-${pad(d.getUTCMonth() + 1)}-${pad(d.getUTCDate())}`;
 const isoOf = (v) => (v == null ? null : iso(new Date(v)));
-const today = () => new Date().toISOString().slice(0, 10);
+// 今日の日付（**日本時間**）。台帳を使うのは日本の会社なので、「今日」は日本時間で決める。
+// Vercel の関数は世界標準時で動くため、new Date() の日付をそのまま使うと
+// 日本時間の0時〜9時は前の日になる（遅れ日数・期日を過ぎたか・今月が1日ずれる）。
+// 日本は夏時間が無いので、9時間足すだけでよい
+const today = () => new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10);
 
 // その月の末日
 const lastDay = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate();

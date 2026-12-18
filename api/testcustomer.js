@@ -7,7 +7,7 @@
 // DELETE /api/testcustomer … 消す
 import { requireSession, recordedBy } from './_auth.js';
 import { db, fail, ok } from './_db.js';
-import { dueOf, yen, norm, makeSchedule, allocate } from './_lib.js';
+import { dueOf, yen, norm, makeSchedule, allocate, today } from './_lib.js';
 
 const bad = (res, msg, why) => {
   res.statusCode = 400;
@@ -25,9 +25,10 @@ const 支払日 = 27;
 const さかのぼる月数 = 3;   // 何回か期日を過ぎた状態にして、未入金にも出るようにする
 
 // n ヶ月前の年と月
+// 今日（日本時間）から数える。new Date() の月は世界標準時なので、月初めの朝にずれる
 const 前の月 = (n) => {
-  const d = new Date();
-  const t = d.getFullYear() * 12 + d.getMonth() - n;
+  const [y, m] = today().split('-').map(Number);
+  const t = y * 12 + (m - 1) - n;
   return { y: Math.floor(t / 12), m: (t % 12) + 1 };
 };
 const 日付を足す = (iso, n) => {
@@ -121,7 +122,7 @@ export default async (req, res) => {
     }
 
     // 入金約束を1件。カレンダーと、回ごとのメモの出方を確かめられる
-    const 約束日 = 日付を足す(new Date().toISOString().slice(0, 10), 3);
+    const 約束日 = 日付を足す(today(), 3);
     await sql(
       `INSERT INTO promise (customer_id, promised_on, until_time, schedule_no,
                             amount, memo, created_by)
