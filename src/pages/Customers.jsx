@@ -356,14 +356,18 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
                     <td className="num" data-label="金額">{yen(r.金額)}円</td>
                     <td className="num" data-label="残り支払い回数">{r.残り支払い回数}回</td>
                     <td className="memo" data-label="メモ">
-                      {r.メモ ? r.メモ : (!r.電話 && <span className="none">—</span>)}
-                      {/* 電話の記録はメモとは別に持つ。最後にかけた日時だけを小さく出す */}
-                      {r.電話 && (
-                        <span className="memo-tel" data-k="最後の電話">
-                          ☎ 最後の電話 {r.電話.最後.slice(5, 10).replace('-', '/')} {r.電話.最後.slice(11)}
-                          （繋がらず・計{r.電話.回数}回）
-                        </span>
-                      )}
+                      {/* 中身は1つの箱にまとめる。スマホの札では欄の中身が横に並ぶので、
+                          箱にしないと「最後の電話」がメモの横に来てメモが細く折れる */}
+                      <div className="memo-in">
+                        {r.メモ ? r.メモ : (!r.電話 && <span className="none">—</span>)}
+                        {/* 電話の記録はメモとは別に持つ。最後にかけた日時だけを小さく出す */}
+                        {r.電話 && (
+                          <span className="memo-tel" data-k="最後の電話">
+                            ☎ 最後の電話 {r.電話.最後.slice(5, 10).replace('-', '/')} {r.電話.最後.slice(11)}
+                            （繋がらず・計{r.電話.回数}回）
+                          </span>
+                        )}
+                      </div>
                     </td>
                   </tr>
                 ))}
