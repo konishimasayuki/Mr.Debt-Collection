@@ -5,7 +5,7 @@
 import { requireSession, recordedBy } from './_auth.js';
 import { db, fail, ok } from './_db.js';
 import { readBody, query, dueOf, yen, norm, makeSchedule, remakeBonus,
-         カナにそろえる, よみか } from './_lib.js';
+         カナにそろえる, よみか, today } from './_lib.js';
 import { 顧客一覧 } from './_list.js';
 import { guess, あいうえお順 } from './_yomi_dict.js';
 import { 郵便番号を整える } from './_zip.js';
@@ -120,9 +120,12 @@ export default async (req, res) => {
       const st = String(b.開始月 || '').match(/^(\d{4})-(\d{2})$/);
       if (st) { y0 = +st[1]; m0 = +st[2]; }
       else {
-        const base = b.契約日 ? new Date(b.契約日) : new Date();
-        if (isNaN(base)) return bad(res, '契約日が読めません。');
-        const t = base.getFullYear() * 12 + base.getMonth() + 1;
+        // 契約日が無ければ今日（日本時間）の翌月。
+        // new Date() の月を使うと、日本時間の月初め0時〜9時に前の月から数えてしまう
+        const 元 = b.契約日 ? String(b.契約日).trim() : today();
+        const 年月 = 元.match(/^(\d{4})-(\d{1,2})/);
+        if (!年月) return bad(res, '契約日が読めません。');
+        const t = Number(年月[1]) * 12 + (Number(年月[2]) - 1) + 1;
         y0 = Math.floor(t / 12); m0 = (t % 12) + 1;
       }
       if (m0 < 1 || m0 > 12) return bad(res, '開始月が読めません。');
