@@ -26,3 +26,4 @@ node tests/kimari-seed.mjs >/dev/null 2>&1; 出す tests/t-kimariui.mjs
 node tests/tel-seed.mjs  >/dev/null 2>&1; 出す tests/t-telui.mjs
 node tests/ap-seed.mjs   >/dev/null 2>&1; 出す tests/t-apui.mjs
 node tests/ib-seed.mjs   >/dev/null 2>&1; 出す tests/t-ibui.mjs
+node tests/memo-wide-seed.mjs >/dev/null 2>&1; 出す tests/t-memowide.mjs
