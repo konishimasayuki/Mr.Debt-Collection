@@ -282,7 +282,7 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
       )}
 
       {rows && shown.length > 0 && (
-        <div className="card tw cards" ref={表}>
+        <div className="card tw cards cust-list" ref={表}>
           <table>
             <thead>
               <tr>
@@ -348,10 +348,10 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
                       )}
                       {r.よみ && <span className="yomi">{r.よみ}</span>}
                     </td>
-                    <td data-label="債権譲渡会社">
+                    <td className="wrap" data-label="債権譲渡会社">
                       {r.債権譲渡会社 || <span className="none">—</span>}
                     </td>
-                    <td data-label="車種">{r.車種 || <span className="none">—</span>}</td>
+                    <td className="wrap" data-label="車種">{r.車種 || <span className="none">—</span>}</td>
                     <td className="num" data-label="毎月の支払日">{r.毎月の支払日}日</td>
                     <td className="num" data-label="金額">{yen(r.金額)}円</td>
                     <td className="num" data-label="残り支払い回数">{r.残り支払い回数}回</td>
