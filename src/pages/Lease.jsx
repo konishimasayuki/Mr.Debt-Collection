@@ -30,17 +30,23 @@ export default function Lease({ onOpen }) {
     api.tenants().then((x) => setTenants(x.テナント)).catch((e) => setErr(e.message));
   }, []);
 
-  const 絞った = d ? d.顧客.filter((c) => !先 || String(c.テナントid || 0) === 先) : [];
   const 今月 = d ? d.本日.slice(0, 7) : '';
-  const 最初 = 絞った.reduce((a, c) => (c.初月 < a ? c.初月 : a), 今月);
-  const 始 = 年月か(から) ? から : 最初;
   const 終 = 年月か(まで) ? まで : 今月;
-  const 月ら = d ? 並べる(始, 終) : [];
-  // この期間に1回も支払いの無い方（まだ始まっていない・もう終わった）は出さない
-  const 出す = 絞った.filter((c) => c.初月 <= 終 && c.終月 >= 始);
-  const 名 = 先 === '0' ? '未設定' : (tenants.find((t) => String(t.id) === 先) || {}).名前 || '';
-  // 月が多いほど字を小さくして、A4横1枚の幅に収める
-  const 字 = Math.max(4, Math.min(8, 215 / Math.max(1, 月ら.length + (先 ? 0 : 2))));
+  const 最初の月 = (人) => 人.reduce((a, c) => (c.初月 < a ? c.初月 : a), 終);
+
+  // テナントごとに1つの表にする。混ぜない（そのままテナントへ渡せるように）。
+  // 並びは設定の順、未設定の方は最後。該当する方のいないテナントは出さない
+  const 組 = !d ? [] : [...tenants.map((t) => ({ id: t.id, 名: t.名前 })), { id: 0, 名: '未設定' }]
+    .filter((t) => !先 || String(t.id) === 先)
+    .map((t) => {
+      const 全員 = d.顧客.filter((c) => (c.テナントid || 0) === t.id);
+      const 始 = 年月か(から) ? から : 最初の月(全員);
+      // この期間に1回も支払いの無い方（まだ始まっていない・もう終わった）は出さない
+      return { ...t, 全員, 月ら: 並べる(始, 終),
+        人: 全員.filter((c) => c.初月 <= 終 && c.終月 >= 始) };
+    })
+    .filter((t) => t.人.length && t.月ら.length);
+  const 始 = 年月か(から) ? から : 最初の月(組.flatMap((t) => t.全員));
 
   return (
     <div className="ls">
@@ -56,14 +62,14 @@ export default function Lease({ onOpen }) {
         <div className="bar">
           <h2>Miamiオートリース料</h2>
           <div className="bar-right">
-            <button className="btn btn-main" disabled={!出す.length || !月ら.length}
+            <button className="btn btn-main" disabled={!組.length}
                     onClick={() => window.print()}>印刷する（PDFに保存）</button>
           </div>
         </div>
         <div className="ls-bar">
           <label>テナント
             <select value={先} onChange={(e) => set先(e.target.value)} data-k="テナントで絞る">
-              <option value="">すべて</option>
+              <option value="">すべて（テナントごとに分けて出す）</option>
               {tenants.map((t) => <option key={t.id} value={t.id}>{t.名前}</option>)}
               <option value="0">未設定</option>
             </select>
@@ -76,50 +82,55 @@ export default function Lease({ onOpen }) {
 
       <Err>{err}</Err>
       {!d && !err && <Loading 件数={6} />}
-      {d && (!出す.length || !月ら.length) && (
+      {d && !組.length && (
         <div className="card"><Empty>この条件に当てはまる方がいません。</Empty></div>
       )}
 
-      {d && 出す.length > 0 && 月ら.length > 0 && (
-        <div className="ls-page" style={{ '--ls-pt': `${字}pt` }}>
-          <div className="ls-h">
-            <h3>Miamiオートリース料{名 && `（${名}）`}</h3>
-            <span className="ls-k ls-b">期日内振込</span>
-            <span className="ls-k ls-y">月内振込</span>
-            <span className="ls-k ls-r">月またぎ振込</span>
-            <span className="ls-k ls-off">車両引き上げ</span>
-            <i>{jpDate(d.本日)} 現在・{出す.length}名</i>
-          </div>
-          <div className="ls-tw">
-            <table>
-              <thead><tr>
-                <th className="ls-n">ユーザー名</th>
-                {!先 && <th className="ls-t">テナント</th>}
-                {月ら.map((ym) => <th key={ym}>{和暦(ym)}</th>)}
-              </tr></thead>
-              <tbody>
-                {出す.map((c) => (
-                  <tr key={c.id} className={c.引き上げ ? 'ls-off' : ''}>
-                    <th className="ls-n">
-                      <button type="button" onClick={() => onOpen(c.id)}>{c.氏名}</button>
-                    </th>
-                    {!先 && <td className="ls-t">{c.テナント}</td>}
-                    {月ら.map((ym) => {
-                      // 契約の期間の外は斜線
-                      if (ym < c.初月 || ym > c.終月) return <td key={ym} className="ls-x" />;
-                      const m = c.月[ym];
-                      if (!m || !m.日) return <td key={ym}>{m && m.一部 ? '一部' : ''}</td>;
-                      return (
-                        <td key={ym} className={色[m.区分]} title={`${jpDate(m.日)}・${m.区分}`}>{月日(m.日)}</td>
-                      );
-                    })}
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </div>
-      )}
+      {組.map((t) => <Hyo key={t.id} t={t} 本日={d.本日} onOpen={onOpen} />)}
+    </div>
+  );
+}
+
+// テナント1つぶんの表。刷るときは、テナントごとに新しい紙から始まる
+function Hyo({ t: { 名, 人, 月ら }, 本日, onOpen }) {
+  // 月が多いほど字を小さくして、A4横1枚の幅に収める
+  const 字 = Math.max(4, Math.min(8, 215 / 月ら.length));
+  return (
+    <div className="ls-page" style={{ '--ls-pt': `${字}pt` }}>
+      <div className="ls-h">
+        <h3>Miamiオートリース料（{名}）</h3>
+        <span className="ls-k ls-b">期日内振込</span>
+        <span className="ls-k ls-y">月内振込</span>
+        <span className="ls-k ls-r">月またぎ振込</span>
+        <span className="ls-k ls-off">車両引き上げ</span>
+        <i>{jpDate(本日)} 現在・{人.length}名</i>
+      </div>
+      <div className="ls-tw">
+        <table>
+          <thead><tr>
+            <th className="ls-n">ユーザー名</th>
+            {月ら.map((ym) => <th key={ym}>{和暦(ym)}</th>)}
+          </tr></thead>
+          <tbody>
+            {人.map((c) => (
+              <tr key={c.id} className={c.引き上げ ? 'ls-off' : ''}>
+                <th className="ls-n">
+                  <button type="button" onClick={() => onOpen(c.id)}>{c.氏名}</button>
+                </th>
+                {月ら.map((ym) => {
+                  // 契約の期間の外は斜線
+                  if (ym < c.初月 || ym > c.終月) return <td key={ym} className="ls-x" />;
+                  const m = c.月[ym];
+                  if (!m || !m.日) return <td key={ym}>{m && m.一部 ? '一部' : ''}</td>;
+                  return (
+                    <td key={ym} className={色[m.区分]} title={`${jpDate(m.日)}・${m.区分}`}>{月日(m.日)}</td>
+                  );
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

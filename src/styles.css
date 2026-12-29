@@ -1239,7 +1239,7 @@ td.memo{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height
   font-weight:normal;font-size:inherit;color:#111;background:#fff}
 .ls-page thead th{text-align:center;background:#F3F3F3}
 .ls-page .ls-n{text-align:left;position:sticky;left:0;z-index:1;min-width:110px}
-.ls-page .ls-t{text-align:left}
+.ls-page + .ls-page{margin-top:18px}
 .ls-n button{all:unset;cursor:pointer}
 .ls-n button:focus-visible{outline:2px solid var(--indigo)}
 .ls-page .ls-b{background:#CCFFFF}
@@ -1251,11 +1251,11 @@ td.memo{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height
 .ls-page tr.ls-off td{color:#555}
 @media print{
   .ls-page{border:0;padding:0}
+  .ls-page + .ls-page{margin-top:0;break-before:page}
   .ls-tw{overflow:visible}
   .ls-page table{width:100%;table-layout:fixed;font-size:var(--ls-pt)}
   .ls-page th,.ls-page td{min-width:0;padding:1.1pt 1.5pt;line-height:1.3;overflow:hidden}
   .ls-page .ls-n{position:static;width:24mm;min-width:0}
-  .ls-page .ls-t{width:18mm}
   .ls-page tr{break-inside:avoid}
   .ls-page thead{display:table-header-group}
 }

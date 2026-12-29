@@ -9,19 +9,22 @@ await タブ('Miamiオートリース料');
 await p.waitForSelector('.ls-page tbody tr');
 const 行数 = () => p.locator('.ls-page tbody tr').count();
 check('全員出る', await 行数() === 36, await 行数());
-check('27か月ぶんの列', await p.locator('.ls-page thead th').count() === 29);
+const 題 = () => p.locator('.ls-h h3').allTextContents();
+check('テナントごとに表が分かれる（未設定は最後）', (await 題()).join()
+  === ['エンジン', 'スリーエイト', '未設定'].map((x) => `Miamiオートリース料（${x}）`).join(), await 題());
+check('27か月ぶんの列', await p.locator('.ls-page').nth(1).locator('thead th').count() === 28);
 for (const [c, n] of [['ls-b', '青'], ['ls-y', '黄'], ['ls-r', '赤'], ['ls-x', '斜線']]) {
   check(`${n}のマスがある`, await p.locator(`.ls-page tbody td.${c}`).count() > 0);
 }
 if (絵) await p.screenshot({ path: `${絵}/lease.png` });
 const 紙 = await p.pdf({ preferCSSPageSize: true, printBackground: true, ...(絵 ? { path: `${絵}/lease.pdf` } : {}) });
 const 枚 = (紙.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
-check('A4横1枚に収まる', 枚 === 1, 枚);
+check('テナントごとに1枚（3枚）', 枚 === 3, 枚);
 check('紙の向きは横', /MediaBox\s*\[\s*0 0 84[12][\d.]* 59[45]/.test(紙.toString('latin1')));
 
 await p.selectOption('[data-k="テナントで絞る"]', { label: 'スリーエイト' });
 check('テナントで絞れる', await 行数() === 12, await 行数());
-check('題にテナント名が入る', (await p.textContent('.ls-h h3')) === 'Miamiオートリース料（スリーエイト）');
+check('選んだテナントの表だけになる', (await 題()).join() === 'Miamiオートリース料（スリーエイト）', await 題());
 await p.selectOption('[data-k="テナントで絞る"]', { label: '未設定' });
 check('未設定で絞れる', await 行数() === 1);
 
