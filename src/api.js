@@ -161,6 +161,13 @@ export const api = {
   addCompany: (body) => call('/api/companies', { method: 'POST', body }),
   patchCompany: (body) => call('/api/companies', { method: 'PATCH', body }),
   deleteCompany: (id) => call('/api/companies' + q({ id }), { method: 'DELETE' }),
+  // テナントタグ（エンジン・スリーエイト など）
+  tenants: () => call('/api/tenants'),
+  addTenant: (body) => call('/api/tenants', { method: 'POST', body }),
+  patchTenant: (body) => call('/api/tenants', { method: 'PATCH', body }),
+  deleteTenant: (id) => call('/api/tenants' + q({ id }), { method: 'DELETE' }),
+  // Miamiオートリース料（振込日の一覧表）
+  lease: () => call('/api/lease', { 取り直す: true }),
   setup: (body) => call('/api/setup', { method: 'POST', body: body || {} }),
 
   // ダッシュボード

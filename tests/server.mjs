@@ -13,7 +13,7 @@ _db.setDb(async (t, p) => (await client.query(t, p || [])).rows);
 
 const H = {};
 for (const n of ['session', 'customers', 'customer', 'payments', 'import', 'companies',
-  'setup', 'testcustomer', 'debug', 'debugimage', 'dashboard', 'bank', 'excludes', 'intake-contact']) {
+  'setup', 'testcustomer', 'debug', 'debugimage', 'dashboard', 'bank', 'excludes', 'intake-contact', 'tenants', 'lease']) {
   H[n] = (await import(`${ROOT}/api/${n}.js`)).default;
 }
 const MIME = { '.html': 'text/html; charset=UTF-8', '.js': 'text/javascript', '.css': 'text/css',

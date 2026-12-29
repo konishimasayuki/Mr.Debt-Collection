@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api, yen, norm } from '../api';
+import Tenants from './Tenants';
 import { Modal, Text, Select, Err, Note, Empty, Loading } from '../components/ui';
 
 export default function Settings({ onOpen, onChanged }) {
@@ -72,6 +73,8 @@ export default function Settings({ onOpen, onChanged }) {
           </table>
         </div>
       </div>
+
+      <Tenants onChanged={onChanged} />
 
       <Issuer />
 

@@ -7,6 +7,7 @@ import Dashboard from './pages/Dashboard';
 import CustomerPage from './pages/CustomerPage';
 import PaymentEntry from './pages/PaymentEntry';
 import History from './pages/History';
+import Lease from './pages/Lease';
 import Unpaid from './pages/Unpaid';
 import Finished from './pages/Finished';
 import Settings from './pages/Settings';
@@ -19,6 +20,7 @@ const TABS = [
   { key: 'customers', label: '顧客一覧' },
   { key: 'entry', label: '入金登録' },
   { key: 'history', label: '入金履歴' },
+  { key: 'lease', label: 'Miamiオートリース料' },
   { key: 'unpaid', label: '未入金' },
   { key: 'arrears', label: '未払い顧客' },
   { key: 'finished', label: '完済/引き上げ' },
@@ -163,6 +165,8 @@ export default function App() {
             onOpen={setCustomerId}
             onChanged={refresh}
           />
+        ) : tab === 'lease' ? (
+          <Lease key={reloadKey} onOpen={setCustomerId} />
         ) : tab === 'unpaid' ? (
           <Unpaid key={reloadKey} onOpen={setCustomerId} onChanged={refresh} />
         ) : tab === 'finished' ? (
