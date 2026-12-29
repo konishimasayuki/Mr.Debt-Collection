@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api';
+import TenantBulk from './TenantBulk';
 import { Modal, Text, Err, Note, Empty, Loading } from '../components/ui';
 
 // 設定タブの「テナントタグ」。その契約をどの販売店が扱ったかの印を増やす・直す・消す
@@ -9,6 +10,8 @@ export default function Tenants({ onChanged }) {
   const [edit, setEdit] = useState(null);     // {id?, 名前}。id が無ければ追加
   const [編集エラー, set編集エラー] = useState('');
   const [busy, setBusy] = useState(false);
+  const [付ける人, set付ける人] = useState(null);   // 一括で付ける画面に出す顧客。null なら閉じている
+  const [読み中, set読み中] = useState(false);
 
   const load = () => {
     setErr('');
@@ -17,6 +20,13 @@ export default function Tenants({ onChanged }) {
   useEffect(load, []);
   const 閉じる = () => { setEdit(null); set編集エラー(''); };
   const 済んだ = () => { load(); onChanged && onChanged(); };
+
+  // 顧客を読み終えてから開く（空のまま開くと「未設定の方だけ」の絞りが外れる）
+  const 一括を開く = async () => {
+    set読み中(true); setErr('');
+    try { set付ける人((await api.customersNow()).顧客); } catch (e) { setErr(e.message); }
+    finally { set読み中(false); }
+  };
 
   const save = async () => {
     setBusy(true); set編集エラー('');
@@ -36,7 +46,7 @@ export default function Tenants({ onChanged }) {
       <h3>テナントタグ</h3>
       <Note>
         契約を扱った販売店の印です。顧客1人に1つ付けられ、<b>オートリース状況</b>の表をテナントごとに出せます。
-        付けるのは、顧客一覧の「テナントを付ける」か、顧客情報の編集から。使われているテナントは削除できません。
+        下の「顧客にまとめて付ける」で一括で付けられます（顧客一覧の「テナントを付ける」と同じ画面）。1人ずつなら顧客情報の編集から。使われているテナントは削除できません。
       </Note>
       <Err>{err}</Err>
       <div className="card tw cards">
@@ -58,7 +68,20 @@ export default function Tenants({ onChanged }) {
           </tbody>
         </table>
       </div>
-      <button className="btn" style={{ marginTop: 8 }} onClick={() => setEdit({ 名前: '' })}>＋ テナントを追加</button>
+      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', marginTop: 8 }}>
+        <button className="btn btn-main" disabled={読み中 || !rows || !rows.length} onClick={一括を開く}>
+          {読み中 ? '読み込んでいます…' : '顧客にまとめて付ける'}
+        </button>
+        <button className="btn" onClick={() => setEdit({ 名前: '' })}>＋ テナントを追加</button>
+      </div>
+
+      {付ける人 && (
+        <TenantBulk
+          rows={付ける人}
+          onClose={() => set付ける人(null)}
+          onDone={() => { set付ける人(null); 済んだ(); }}
+        />
+      )}
 
       {edit && (
         <Modal title={edit.id ? 'テナントの編集' : 'テナントを追加'} onClose={閉じる}

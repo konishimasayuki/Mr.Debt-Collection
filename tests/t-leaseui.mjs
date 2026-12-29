@@ -48,6 +48,19 @@ check('まとめて付くと一覧に印が出る', true);
 await タブ('設定');
 await p.waitForSelector('[data-k="テナントタグ"] tbody .btn');
 check('設定に人数が出る', (await p.textContent('[data-k="テナントタグ"] tbody')).includes('24名'));
+
+// 設定からも一括で付けられる。スリーエイトの3名をエンジンへ移す
+await p.click('button:text-is("顧客にまとめて付ける")');
+await p.waitForSelector('.modal [data-k="テナント"]:enabled');
+check('全員にテナントが付いていれば、全員から選べる', await p.locator('.tb-list label').count() === 36);
+await p.selectOption('.modal [data-k="テナント"]', { label: 'エンジン' });
+for (const n of ['01', '04', '07']) await p.check(`.tb-list label:has-text("見本 ${n}郎") input`);
+if (絵) await p.screenshot({ path: `${絵}/setbulk.png` });
+await p.click('.modal-foot .btn-main');
+await p.waitForSelector('.modal', { state: 'detached' });
+await p.waitForSelector('[data-k="テナントタグ"] td:has-text("27名")');
+check('設定から付けると人数も変わる（27名・9名）', (await p.textContent('[data-k="テナントタグ"] tbody')).includes('9名'));
+
 await p.click('button:text-is("＋ テナントを追加")');
 await p.fill('.modal input', '新しい店');
 await p.click('.modal-foot .btn-main');
