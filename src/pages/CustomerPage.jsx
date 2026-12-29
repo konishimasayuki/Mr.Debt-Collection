@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { api, yen, jpDate, md, ymd, 本日 } from '../api';
 import { Modal, Text, Money, Select, Err, Note, Empty, Loading,
          ContactFields } from '../components/ui';
+import TenantSelect from '../components/TenantSelect';
 import KimariFields, { 決まりにする } from '../components/KimariFields';
 import ApplicationPanel from '../components/ApplicationPanel';
 import { 決まりの文, 変わり種か } from '../../api/_kimari.js';
@@ -213,6 +214,7 @@ export default function CustomerPage({ id, onChanged }) {
         )}
         {c.車種 && <span>{c.車種}</span>}
         {c.契約日 && <span>契約 {jpDate(c.契約日)}</span>}
+        {c.テナント && <span className="tag t-ten">{c.テナント}</span>}
         {c.債権譲渡会社 && <span>譲渡会社：{c.債権譲渡会社}</span>}
         {c.債権譲渡先 && <span>譲渡先：{c.債権譲渡先}</span>}
       </div>
@@ -1137,6 +1139,7 @@ function EditCustomer({ c, 支払予定, onClose, onDone }) {
     勤務先電話番号: c.勤務先電話番号 || '',
     債権譲渡会社: c.債権譲渡会社id ? String(c.債権譲渡会社id) : '',
     債権譲渡先: c.債権譲渡先id ? String(c.債権譲渡先id) : '',
+    テナント: c.テナントid ? String(c.テナントid) : '',
     状態: c.状態 || '通常', 状態日: c.状態日 || 本日(),
     ボーナス月: c.ボーナス月 || [], ボーナス日: c.ボーナス日 || 27,
     ボーナス金額: c.ボーナス金額 || '', ボーナス開始月: c.ボーナス開始月 || '',
@@ -1414,6 +1417,7 @@ function EditCustomer({ c, 支払予定, onClose, onDone }) {
         </div>
       )}
 
+      <TenantSelect value={v.テナント} onChange={set('テナント')} />
       <div className="grid2">
         <Select label="債権譲渡会社" value={v.債権譲渡会社} onChange={set('債権譲渡会社')}
                 placeholder={opts.length ? '選択しない' : '設定タブで登録してください'}

@@ -1214,3 +1214,48 @@ td.memo{white-space:pre-wrap;overflow-wrap:anywhere;font-size:12.5px;line-height
 .tel-log-r .btn{margin-left:auto}
 .lnk-btn{appearance:none;background:none;border:0;padding:6px 0 0;font:inherit;font-size:12.5px;
   color:var(--indigo);text-decoration:underline;cursor:pointer}
+
+/* ── テナントタグ ─────────────────────────────── */
+.t-ten{background:#EAF0F7;border-color:#A9BCD3;color:var(--indigo)}
+.tb-bar{display:flex;gap:8px 16px;align-items:center;flex-wrap:wrap;margin-bottom:8px;font-size:13px}
+.tb-list{max-height:46vh;overflow:auto;border:1px solid var(--rule);background:#fff}
+.tb-list label{display:flex;gap:10px;align-items:center;padding:8px 12px;border-bottom:1px solid var(--rule);
+  cursor:pointer;font-size:14px}
+.tb-list label span:not(.tag){color:var(--ink-2);font-size:12.5px}
+
+/* ── オートリース状況（顧客×月の振込日の表） ───────────── */
+.ls-bar{display:flex;gap:10px 18px;align-items:flex-end;flex-wrap:wrap;margin-bottom:12px;font-size:12.5px;color:var(--ink-2)}
+.ls-bar label{display:grid;gap:3px}
+.ls-bar select,.ls-bar input{padding:7px 10px;border:1px solid var(--rule-strong);background:#fff;font-size:14px;color:var(--ink)}
+.ls-page{background:#fff;border:1px solid var(--rule);padding:14px;
+  -webkit-print-color-adjust:exact;print-color-adjust:exact}
+.ls-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.ls-h h3{margin:0 8px 0 0;font-size:16px}
+.ls-h i{font-style:normal;margin-left:auto;font-size:12px;color:var(--ink-2)}
+.ls-k{font-size:11.5px;padding:2px 9px;border:1px solid #777}
+.ls-tw{overflow-x:auto}
+.ls-page table{border-collapse:collapse;font-size:12px;width:auto}
+.ls-page th,.ls-page td{border:1px solid #777;padding:3px 5px;min-width:46px;text-align:right;white-space:nowrap;
+  font-weight:normal;font-size:inherit;color:#111;background:#fff}
+.ls-page thead th{text-align:center;background:#F3F3F3}
+.ls-page .ls-n{text-align:left;position:sticky;left:0;z-index:1;min-width:110px}
+.ls-page + .ls-page{margin-top:18px}
+.ls-n button{all:unset;cursor:pointer}
+.ls-n button:focus-visible{outline:2px solid var(--indigo)}
+.ls-page .ls-b{background:#CCFFFF}
+.ls-page .ls-y{background:#FFFFC8}
+.ls-page .ls-r{background:#FFCCFF}
+.ls-page .ls-x{background:linear-gradient(to top right,transparent calc(50% - .6px),#777 calc(50% - .6px),#777 calc(50% + .6px),transparent calc(50% + .6px)) #fff}
+/* 引き上げた方。元の表と同じく行ごと網をかけるが、振込の色は読めるように残す */
+.ls-page .ls-k.ls-off,.ls-page tr.ls-off th,.ls-page tr.ls-off td:not(.ls-b):not(.ls-y):not(.ls-r):not(.ls-x){background:#BDBDBD}
+.ls-page tr.ls-off td{color:#555}
+@media print{
+  .ls-page{border:0;padding:0}
+  .ls-page + .ls-page{margin-top:0;break-before:page}
+  .ls-tw{overflow:visible}
+  .ls-page table{width:100%;table-layout:fixed;font-size:var(--ls-pt)}
+  .ls-page th,.ls-page td{min-width:0;padding:1.1pt 1.5pt;line-height:1.3;overflow:hidden}
+  .ls-page .ls-n{position:static;width:24mm;min-width:0}
+  .ls-page tr{break-inside:avoid}
+  .ls-page thead{display:table-header-group}
+}

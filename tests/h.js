@@ -11,7 +11,7 @@ export const client = new pg.Client({ connectionString: DB });
 _db.setDb(async (t, p) => (await client.query(t, p || [])).rows);
 
 const 口 = ['session', 'customers', 'customer', 'payments', 'import', 'companies',
-  'setup', 'testcustomer', 'dashboard', 'debug', 'bank', 'excludes', 'intake-contact'];
+  'setup', 'testcustomer', 'dashboard', 'debug', 'bank', 'excludes', 'intake-contact', 'tenants', 'lease'];
 const H = {};
 for (const n of 口) H[n] = (await import(`../api/${n}.js`)).default;
 
@@ -70,6 +70,11 @@ export async function reset() {
   // 足し忘れると、前の回のデータが残って検査が当てにならない
   if (await ある('import_file')) {
     await client.query('TRUNCATE import_file RESTART IDENTITY CASCADE');
+  }
+  // テナントタグは、はじめの2つに戻す
+  if (await ある('tenant')) {
+    await client.query('TRUNCATE tenant RESTART IDENTITY CASCADE');
+    await client.query("INSERT INTO tenant (name) VALUES ('エンジン'),('スリーエイト')");
   }
   if (await ある('setting')) {
     await client.query('TRUNCATE setting');

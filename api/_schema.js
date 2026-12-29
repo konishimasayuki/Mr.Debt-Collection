@@ -19,6 +19,21 @@ const STATEMENTS = [
   `ALTER TABLE company ADD COLUMN IF NOT EXISTS tel text`,
   `ALTER TABLE company ADD COLUMN IF NOT EXISTS contact text`,
 
+  // ── テナントタグ(設定タブで足せる)──────────────────
+  // その契約をどの販売店が扱ったか（エンジン・スリーエイト など）。顧客1人に1つ付ける。
+  // 債権会社（company）とは別。あちらは債権を譲った・受けた会社で、請求書の宛先になる
+  `CREATE TABLE IF NOT EXISTS tenant (
+     id         serial PRIMARY KEY,
+     name       text NOT NULL UNIQUE,
+     created_at timestamptz NOT NULL DEFAULT now()
+   )`,
+  // はじめの2つ。**1つも無いときだけ**入れる。
+  // この一式は何度でも流れるので、無条件に入れると、名前を変えたり消したりしたタグが戻ってしまう
+  `INSERT INTO tenant (name)
+   SELECT x FROM unnest(ARRAY['エンジン','スリーエイト']) WITH ORDINALITY AS t(x, n)
+    WHERE NOT EXISTS (SELECT 1 FROM tenant) ORDER BY n
+   ON CONFLICT (name) DO NOTHING`,
+
   // ── 設定(台帳ごとに1つずつ持つ値)──────────────────
   // 請求書の発行者のように、テナント（この台帳を使う会社）ごとに変える値を置く。
   // 1つの鍵に1つの値。値の形は鍵ごとに決める（jsonb）
@@ -125,6 +140,8 @@ const STATEMENTS = [
   `ALTER TABLE customer ADD COLUMN IF NOT EXISTS work_name text`,
   `ALTER TABLE customer ADD COLUMN IF NOT EXISTS work_address text`,
   `ALTER TABLE customer ADD COLUMN IF NOT EXISTS work_tel text`,
+  // テナントタグ。空なら「未設定」。使われているタグは消せない（api/tenants.js と外部キーの両方で止める）
+  `ALTER TABLE customer ADD COLUMN IF NOT EXISTS tenant_id integer REFERENCES tenant(id)`,
   // 支払い金額の決まり（api/_kimari.js）。空なら毎月の金額（monthly_amount）と同じ
   `ALTER TABLE customer ADD COLUMN IF NOT EXISTS amount_even integer`,
   `ALTER TABLE customer ADD COLUMN IF NOT EXISTS amount_odd integer`,

@@ -5,6 +5,8 @@ import { Modal, Text, Money, Select, Err, Empty, Note, Loading,
 import KimariFields, { 決まりにする } from '../components/KimariFields';
 import { 回の金額, 期日の並び, 変わり種か } from '../../api/_kimari.js';
 import KanaBulk from './KanaBulk';
+import TenantBulk from './TenantBulk';
+import TenantSelect from '../components/TenantSelect';
 
 // 電話帳と同じ並び。索引はサーバーが「あ」「か」…で返す
 const 行 = ['あ', 'か', 'さ', 'た', 'な', 'は', 'ま', 'や', 'ら', 'わ', 'その他'];
@@ -28,6 +30,7 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
   const [err, setErr] = useState('');
   const [open, setOpen] = useState(false);
   const [かな, setかな] = useState(false);
+  const [タグ付け, setタグ付け] = useState(false);
   const [key, setKey] = useState('');
   const [いまの行, setいまの行] = useState('');   // 画面に出ている行。索引の色に使う
   const [余りの高さ, set余りの高さ] = useState(0); // 最後の行も上まで送れるようにする余白
@@ -62,7 +65,8 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
   // 一度入れたよみも、読み方が違っていれば直せなければ困るため
   const 空のよみ = (rows || []).filter((r) => !r.よみ && !r.テスト).length;
   const shown = (rows || []).filter((r) => !k
-    || norm(r.氏名).includes(k) || norm(r.よみ).includes(k) || norm(r.車種).includes(k));
+    || norm(r.氏名).includes(k) || norm(r.よみ).includes(k) || norm(r.車種).includes(k)
+    || norm(r.テナント).includes(k));
 
   // 残債金額の総額。いま表に出ている人だけを足す（検索で絞れば、そのぶんだけ）。
   // 引き上げた方は入れない。車を引き上げて終わりにしており、
@@ -155,7 +159,7 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
         <h2>顧客一覧</h2>
         <div className="bar-right">
           <input
-            className="search" placeholder="氏名・よみ・車種で検索"
+            className="search" placeholder="氏名・よみ・車種・テナントで検索"
             value={key} onChange={(e) => setKey(e.target.value)}
           />
           {/* よみが空だと、CSVの振込人名からお客様を当てられない。
@@ -169,6 +173,9 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
           <button className="btn" onClick={() => setかな(true)}>
             {空のよみ > 0 ? `よみを入れる（${空のよみ}名）` : 'よみを直す'}
           </button>
+          {/* 一覧を読み終えるまでは押せない。空のまま開くと「未設定の方だけ」の絞りが外れ、
+              全員を選んで上書きしてしまう */}
+          <button className="btn" disabled={rows === null} onClick={() => setタグ付け(true)}>テナントを付ける</button>
           <button className="btn btn-main" onClick={() => setOpen(true)}>＋ 新規顧客登録</button>
         </div>
       </div>
@@ -333,6 +340,7 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
                               title={r.目印 ? '目印を外す' : '目印を付ける'}
                               onClick={(e) => 目印(r, e)}>★</button>
                       <b>{r.氏名}</b>
+                      {r.テナント && <span className="tag t-ten">{r.テナント}</span>}
                       {r.テスト && <span className="tag t-test">テスト</span>}
                       {r.終了 && (
                         <span className={'tag ' + (r.終了理由 === '引き上げ' ? 't-taken' : 't-done')}>
@@ -388,6 +396,14 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
         />
       )}
 
+      {タグ付け && (
+        <TenantBulk
+          rows={rows || []}
+          onClose={() => setタグ付け(false)}
+          onDone={() => { setタグ付け(false); load(); onChanged && onChanged(); }}
+        />
+      )}
+
       {かな && (
         <KanaBulk
           onClose={() => setかな(false)}
@@ -401,7 +417,7 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
 // ── 新規顧客登録 ───────────────────────────
 const 空 = {
   名前: '', よみ: '', 性別: '', 生年月日: '', 郵便番号: '', 住所: '', 電話番号: '',
-  契約日: '', 車種: '', 債権譲渡会社: '', 債権譲渡先: '',
+  契約日: '', 車種: '', 債権譲渡会社: '', 債権譲渡先: '', テナント: '',
   保証人名前: '', 保証人住所: '', 保証人電話番号: '', 保証人間柄: '',
   緊急連絡先名前: '', 緊急連絡先住所: '', 緊急連絡先電話番号: '', 緊急連絡先間柄: '',
   勤務先名前: '', 勤務先住所: '', 勤務先電話番号: '',
@@ -496,6 +512,7 @@ function NewCustomer({ onClose, onDone }) {
         <Text label="契約日" type="date" value={v.契約日} onChange={set('契約日')} />
         <Text label="車種" value={v.車種} onChange={set('車種')} placeholder="タントカスタム" />
       </div>
+      <TenantSelect value={v.テナント} onChange={set('テナント')} />
       <div className="grid2">
         <Select label="債権譲渡会社" value={v.債権譲渡会社} onChange={set('債権譲渡会社')}
                 placeholder={opts.length ? '選択しない' : '設定タブで登録してください'}

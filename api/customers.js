@@ -140,6 +140,11 @@ export default async (req, res) => {
         }
       }
 
+      if (b.テナント) {
+        const t = await sql('SELECT id FROM tenant WHERE id=$1', [Number(b.テナント)]);
+        if (!t.length) return bad(res, 'テナントが見つかりません。', '設定で登録してください');
+      }
+
       // 二重登録を止める(同じ氏名・同じ月額・同じ開始日は同じ契約とみなす)
       const dup = await sql(
         `SELECT id FROM customer WHERE name=$1 AND monthly_amount=$2 AND start_date=$3
@@ -161,10 +166,10 @@ export default async (req, res) => {
             guarantor_name, guarantor_address, guarantor_tel, guarantor_relation,
             emergency_name, emergency_address, emergency_tel, emergency_relation,
             work_name, work_address, work_tel,
-            amount_even, amount_odd, amount_first, amount_last)
+            amount_even, amount_odd, amount_first, amount_last, tenant_id)
          VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9,$10,$11,$12,$13,$14,$15,$16,
                  $17,$18,$19,$20,$21,$22,$23,$24,$25,$26,$27,$28,
-                 $29,$30,$31,$32) RETURNING id`,
+                 $29,$30,$31,$32,$33) RETURNING id`,
         [name, String(b.よみ || '').trim() || null,
          String(b.性別 || '').trim() || null,
          b.生年月日 || null,
@@ -182,7 +187,8 @@ export default async (req, res) => {
              '緊急連絡先名前', '緊急連絡先住所', '緊急連絡先電話番号', '緊急連絡先間柄',
              '勤務先名前', '勤務先住所', '勤務先電話番号']
            .map((k) => String(b[k] || '').trim() || null),
-         決まり.偶数回, 決まり.奇数回, 決まり.初回, 決まり.最終回]);
+         決まり.偶数回, 決まり.奇数回, 決まり.初回, 決まり.最終回,
+         b.テナント ? Number(b.テナント) : null]);
       const id = ins[0].id;
 
       await makeSchedule(sql, id, y0, m0, payDay, term, monthly, 決まり);
@@ -231,6 +237,7 @@ export default async (req, res) => {
     // 債権譲渡が起きると、複数の顧客の会社が一度に変わる。1件ずつ開かせない。
     // PATCH /api/customers {債権譲渡会社:id}          … 全顧客に当てる
     // PATCH /api/customers {債権譲渡先:id, 対象:[…]}  … 指定した顧客だけ
+    // PATCH /api/customers {テナント:id, 対象:[…]}    … テナントタグをまとめて付ける（空なら外す）
     // PATCH /api/customers {よみ:[{id, よみ}, …]}     … よみをまとめて入れる
     if (method === 'PATCH') {
       const who = recordedBy(req);
@@ -288,6 +295,19 @@ export default async (req, res) => {
         } else {
           set.push(`${col}=NULL`);
           説明.push(`${key}を空に`);
+        }
+      }
+      if (b.テナント !== undefined) {
+        // 対象を書き忘れて全員のタグが変わる、を起こさない
+        if (!Array.isArray(b['対象'])) return bad(res, '対象の顧客が指定されていません。');
+        if (b.テナント) {
+          const t = (await sql('SELECT id, name FROM tenant WHERE id=$1', [Number(b.テナント)]))[0];
+          if (!t) return bad(res, 'テナントが見つかりません。', '設定で登録してください');
+          val.push(t.id); set.push(`tenant_id=$${val.length}`);
+          説明.push(`テナントを「${t.name}」に`);
+        } else {
+          set.push('tenant_id=NULL');
+          説明.push('テナントを空に');
         }
       }
       if (!set.length) return bad(res, '変更する項目がありません。', '債権譲渡会社か債権譲渡先を指定してください');

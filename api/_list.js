@@ -18,10 +18,12 @@ export async function 顧客一覧(sql, 絞り込み) {
   // 列がまだ無いデータベースでは、ここで符号 42703 になって
   // _db.js が一度だけテーブルを作り直してくれる（画面から何も押さずに追いつく）。
   const [customers, schedules, paidRows, promises, 電話] = await Promise.all([
-    sql(`SELECT c.*, c.is_test, c.status, a.name AS assignor_name, b.name AS assignee_name
+    sql(`SELECT c.*, c.is_test, c.status, a.name AS assignor_name, b.name AS assignee_name,
+                t.name AS tenant_name
            FROM customer c
            LEFT JOIN company a ON a.id = c.assignor_id
            LEFT JOIN company b ON b.id = c.assignee_id
+           LEFT JOIN tenant t ON t.id = c.tenant_id
           WHERE c.archived = false
           ORDER BY c.id`),
     sql(`SELECT id, customer_id, no, kind, due_date, planned_amount, state,
@@ -76,6 +78,7 @@ export async function 顧客一覧(sql, 絞り込み) {
       終了理由: c.status === '回収' ? '引き上げ' : (s.完済 ? '完済' : ''),
       エンジンストップ: c.status === 'エンジンストップ',
       債権譲渡会社: c.assignor_name || '', 債権譲渡先: c.assignee_name || '',
+      テナント: c.tenant_name || '', テナントid: c.tenant_id || null,
       車種: c.car || '', 毎月の支払日: c.pay_day, 金額: c.monthly_amount,
       残り支払い回数: s.残り回数, 残債金額: s.残債,
       支払い回数: s.支払い回数, 支払い期日: s.次の期日, 回次: s.回次,

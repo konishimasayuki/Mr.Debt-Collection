@@ -157,10 +157,12 @@ export default async (req, res) => {
       // 充当も、この顧客のぶんだけに絞る（全件を集計しない）。
       const [[c], rows, paidRows, 充当明細, payments, promises, memos, events, 電話]
         = await Promise.all([
-        sql(`SELECT c.*, a.name AS assignor_name, b.name AS assignee_name
+        sql(`SELECT c.*, a.name AS assignor_name, b.name AS assignee_name,
+                    t.name AS tenant_name
                FROM customer c
                LEFT JOIN company a ON a.id = c.assignor_id
                LEFT JOIN company b ON b.id = c.assignee_id
+               LEFT JOIN tenant t ON t.id = c.tenant_id
               WHERE c.id=$1`, [id]),
         // 期日の順に並べる。ボーナスが通常の回のあいだに入るため
         sql(`SELECT id, no, kind, due_date, planned_amount, state FROM schedule
@@ -282,6 +284,7 @@ export default async (req, res) => {
           勤務先名前: c.work_name || '', 勤務先住所: c.work_address || '',
           勤務先電話番号: c.work_tel || '',
           債権譲渡会社: c.assignor_name || '', 債権譲渡先: c.assignee_name || '',
+          テナント: c.tenant_name || '', テナントid: c.tenant_id || null,
           債権譲渡会社id: c.assignor_id, 債権譲渡先id: c.assignee_id,
           月々の金額: c.monthly_amount, 回数: c.term_count, 支払日: c.pay_day,
           // 支払い金額の決まり（偶数回・奇数回・初回・最終回）。空は null
@@ -536,6 +539,14 @@ export default async (req, res) => {
           if (!co.length) return bad(res, `${key}が見つかりません。`, '設定で登録してください');
           put(col, Number(b[key]));
         } else put(col, null);
+      }
+      // テナントタグ。空にすると「未設定」に戻る
+      if (b.テナント !== undefined) {
+        if (b.テナント) {
+          const t = await sql('SELECT id FROM tenant WHERE id=$1', [Number(b.テナント)]);
+          if (!t.length) return bad(res, 'テナントが見つかりません。', '設定で登録してください');
+          put('tenant_id', Number(b.テナント));
+        } else put('tenant_id', null);
       }
       if (!set.length) return bad(res, '変更する項目がありません。');
       val.push(id);
