@@ -173,7 +173,9 @@ export default function Customers({ onOpen, onChanged, onInbox }) {
           <button className="btn" onClick={() => setかな(true)}>
             {空のよみ > 0 ? `よみを入れる（${空のよみ}名）` : 'よみを直す'}
           </button>
-          <button className="btn" onClick={() => setタグ付け(true)}>テナントを付ける</button>
+          {/* 一覧を読み終えるまでは押せない。空のまま開くと「未設定の方だけ」の絞りが外れ、
+              全員を選んで上書きしてしまう */}
+          <button className="btn" disabled={rows === null} onClick={() => setタグ付け(true)}>テナントを付ける</button>
           <button className="btn btn-main" onClick={() => setOpen(true)}>＋ 新規顧客登録</button>
         </div>
       </div>

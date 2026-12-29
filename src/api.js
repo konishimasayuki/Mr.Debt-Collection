@@ -166,7 +166,7 @@ export const api = {
   addTenant: (body) => call('/api/tenants', { method: 'POST', body }),
   patchTenant: (body) => call('/api/tenants', { method: 'PATCH', body }),
   deleteTenant: (id) => call('/api/tenants' + q({ id }), { method: 'DELETE' }),
-  // Miamiオートリース料（振込日の一覧表）
+  // オートリース状況（振込日の一覧表）
   lease: () => call('/api/lease', { 取り直す: true }),
   setup: (body) => call('/api/setup', { method: 'POST', body: body || {} }),
 

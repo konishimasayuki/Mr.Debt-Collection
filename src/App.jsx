@@ -20,7 +20,7 @@ const TABS = [
   { key: 'customers', label: '顧客一覧' },
   { key: 'entry', label: '入金登録' },
   { key: 'history', label: '入金履歴' },
-  { key: 'lease', label: 'Miamiオートリース料' },
+  { key: 'lease', label: 'オートリース状況' },
   { key: 'unpaid', label: '未入金' },
   { key: 'arrears', label: '未払い顧客' },
   { key: 'finished', label: '完済/引き上げ' },

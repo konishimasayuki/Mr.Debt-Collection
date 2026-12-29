@@ -1,4 +1,4 @@
-// Miamiオートリース料の画面を見るための土台。元の表と同じくらいの大きさ（36名・27か月）
+// オートリース状況の画面を見るための土台。元の表と同じくらいの大きさ（36名・27か月）
 import { client, call, reset } from './h.js';
 await client.connect();
 await call('setup', { method: 'POST', body: {} });

@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { api, jpDate } from '../api';
 import { Err, Empty, Loading } from '../components/ui';
 
-// Miamiオートリース料。顧客 × 月 の表に、その月ぶんの振込日を色分けして並べ、A4横で刷る。
+// オートリース状況。顧客 × 月 の表に、その月ぶんの振込日を色分けして並べ、A4横で刷る。
 // 色の決まりは api/lease.js（期日内＝青／月内＝黄／月またぎ＝赤）。
 const 色 = { 期日内: 'ls-b', 月内: 'ls-y', 月またぎ: 'ls-r' };
 const 月日 = (iso) => `${Number(iso.slice(5, 7))}/${Number(iso.slice(8, 10))}`;
@@ -60,7 +60,7 @@ export default function Lease({ onOpen }) {
 
       <div className="no-print">
         <div className="bar">
-          <h2>Miamiオートリース料</h2>
+          <h2>オートリース状況</h2>
           <div className="bar-right">
             <button className="btn btn-main" disabled={!組.length}
                     onClick={() => window.print()}>印刷する（PDFに保存）</button>
@@ -98,7 +98,7 @@ function Hyo({ t: { 名, 人, 月ら }, 本日, onOpen }) {
   return (
     <div className="ls-page" style={{ '--ls-pt': `${字}pt` }}>
       <div className="ls-h">
-        <h3>Miamiオートリース料（{名}）</h3>
+        <h3>オートリース状況（{名}）</h3>
         <span className="ls-k ls-b">期日内振込</span>
         <span className="ls-k ls-y">月内振込</span>
         <span className="ls-k ls-r">月またぎ振込</span>

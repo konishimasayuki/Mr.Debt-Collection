@@ -1,4 +1,4 @@
-// テナントタグと、Miamiオートリース料（振込日の表）の検査
+// テナントタグと、オートリース状況（振込日の表）の検査
 import { client, call, check, done, reset } from './h.js';
 await client.connect();
 await call('setup', { method: 'POST', body: {} });
